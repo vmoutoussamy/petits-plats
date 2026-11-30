@@ -1,0 +1,38 @@
+mealType: 
+  - Lunch: 7
+  - Dinner: 7
+dishType: 
+  - home-cooked: 10
+  - processed: 7
+  - fastfood: 5
+  - restaurant: 3
+maxFastfood2week: 1
+maxProcessed2week: 4
+maxRestaurant2week: 1
+star: [yes, no]
+leftovers: [yes, no]
+vegetarian: [yes, no]
+time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+globalTimeGuidance: 5
+desiredTime: 
+totalTrackedTimeScore: 5
+complexity: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+globalComplexityGuidance: 5
+desiredComplexity: 
+totalTrackedComplexityScore: 5
+budget: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+globalBudgetGuidance: 5
+desiredBudget: 
+totalTrackedBudgetScore: 5
+healthiness: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+globalHealthinessGuidance: 5
+desiredHealthiness: 
+totalTrackedHealthinessScore: 5
+seasonal: [yes, no]
+recurrent: [no, weekly, bi-weekly, monthly]
+season:
+  - all: [January, February, March, April, May, June, July, August, September, October, November, December]
+  - spring: [March, April, May]
+  - summer: [June, July, August]
+  - autumn: [September, October, November]
+  - winter: [December, January, February] 
