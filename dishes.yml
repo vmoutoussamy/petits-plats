@@ -290,3 +290,68 @@ dish:
     maindish: "Sauce de Thon, Rougail Saucisse"
     recurrent: "no"
     star: yes
+  - name: "Macdo"
+    date: 2026-11-30
+    occurence: 0
+    meal: "Lunch, Dinner"
+    type: "fastfood"
+    time: 5
+    budget: 7
+    healthy: 1
+    season: "all"
+    leftovers: no
+    vegetarian: no
+    recurrent: "monthly"
+    star: yes
+  - name: "Pizza"
+    date: 2026-11-30
+    occurence: 0
+    meal: "Dinner"
+    type: "restaurant"
+    time: 5
+    budget: 7
+    healthy: 3
+    season: "all"
+    leftovers: yes
+    vegetarian: no
+    recurrent: "monthly"
+    star: yes
+  - name: "Indien"
+    date: 2026-11-30
+    occurence: 0
+    meal: "Dinner"
+    type: "restaurant"
+    time: 6
+    budget: 8
+    healthy: 5
+    season: "all"
+    leftovers: yes
+    vegetarian: no
+    recurrent: "monthly"
+    star: yes
+  - name: "Pâte pesto"
+    date: 2026-11-30
+    occurence: 0
+    meal: "Lunch, Dinner"
+    type: "processed"
+    time: 4
+    budget: 3
+    healthy: 4
+    season: "all"
+    leftovers: no
+    vegetarian: yes
+    recurrent: "bi-weekly"
+    star: yes
+  - name: "Pâte jambon beurre"
+    date: 2026-11-30
+    occurence: 0
+    meal: "Lunch, Dinner"
+    type: "home-cooked"
+    time: 4
+    budget: 3
+    healthy: 4
+    season: "all"
+    leftovers: no
+    vegetarian: no
+    recurrent: "bi-weekly"
+    star: no
