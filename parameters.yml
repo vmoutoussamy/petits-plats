@@ -1,38 +1,54 @@
+# Global parameters
+---
 mealType: 
-  - Lunch: 7
-  - Dinner: 7
+  - Lunch:
+    count: 7
+  - Dinner:
+    count: 7 
+
 dishType: 
-  - home-cooked: 10
-  - processed: 7
-  - fastfood: 5
-  - restaurant: 3
-maxFastfood2week: 1
-maxProcessed2week: 4
-maxRestaurant2week: 1
-star: [yes, no]
-leftovers: [yes, no]
-vegetarian: [yes, no]
-time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-globalTimeGuidance: 5
-desiredTime: 
-totalTrackedTimeScore: 5
-complexity: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-globalComplexityGuidance: 5
-desiredComplexity: 
-totalTrackedComplexityScore: 5
-budget: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-globalBudgetGuidance: 5
-desiredBudget: 
-totalTrackedBudgetScore: 5
-healthiness: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-globalHealthinessGuidance: 5
-desiredHealthiness: 
-totalTrackedHealthinessScore: 5
-seasonal: [yes, no]
-recurrent: [no, weekly, bi-weekly, monthly]
+  - homeCooked:
+    preference: 10
+    max2week: 4
+  - processed:
+    preference: 7
+    max2week: 4
+  - fastfood:
+    preference: 5
+    max2week: 1
+  - restaurant:
+    preference: 3
+    max2week: 1
+
+Guidance:
+  time: 5
+  complexity: 5
+  budget: 5
+  healthiness: 5
+  seasonal: true
+  
 season:
   - all: [January, February, March, April, May, June, July, August, September, October, November, December]
   - spring: [March, April, May]
   - summer: [June, July, August]
   - autumn: [September, October, November]
   - winter: [December, January, February] 
+
+# Dishes parameters
+---
+star: [true, false]
+leftovers: [true, false]
+vegetarian: [true, false]
+time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+desiredTime: 
+totalTrackedTimeScore: 5
+complexity: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+desiredComplexity: 
+totalTrackedComplexityScore: 5
+budget: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+desiredBudget: 
+totalTrackedBudgetScore: 5
+healthiness: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+desiredHealthiness: 
+totalTrackedHealthinessScore: 5
+recurrent: [false, weekly, bi-weekly, monthly]
