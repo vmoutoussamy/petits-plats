@@ -1,0 +1,141 @@
+{
+  "dishes": [
+    {
+      "dishName": "Rougail saucisse, Grains, Brédes",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 5,
+      "dishPrice": 4,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "leftovers": true,
+      "vegetarian": false,
+      "star": true,
+      "recurrent": false
+    },
+    {
+      "dishName": "Rougail saucisse, Grains",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 5,
+      "dishPrice": 4,
+      "dishHealthiness": 4,
+      "dishSeasonality": "all",
+      "leftovers": true,
+      "vegetarian": false,
+      "star": true,
+      "recurrent": false
+    },
+    {
+      "dishName": "Couscous",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 5,
+      "dishPrice": 3,
+      "dishHealthiness": 4,
+      "dishSeasonality": "summer",
+      "leftovers": true,
+      "vegetarian": false,
+      "recurrent": false,
+      "star": false
+    },
+    {
+      "dishName": "Couscous Vege",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 5,
+      "dishPrice": 3,
+      "dishHealthiness": 5,
+      "dishSeasonality": "summer",
+      "leftovers": true,
+      "vegetarian": true,
+      "recurrent": false,
+      "star": true
+    },
+    {
+      "dishName": "Big Salade",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 3,
+      "dishPrice": 2,
+      "dishHealthiness": 5,
+      "dishSeasonality": "spring",
+      "leftovers": false,
+      "vegetarian": true,
+      "star": false,
+      "recurrent": false
+    },
+    {
+      "dishName": "Soupe Classique",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 4,
+      "dishPrice": 1,
+      "dishHealthiness": 4,
+      "dishSeasonality": "all",
+      "leftovers": true,
+      "vegetarian": true,
+      "star": true,
+      "recurrent": false
+    },
+    {
+      "dishName": "Soupe au Gruyère",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 4,
+      "dishPrice": 1,
+      "dishHealthiness": 4,
+      "dishSeasonality": "all",
+      "leftovers": true,
+      "vegetarian": true,
+      "star": false,
+      "recurrent": false
+    },
+    {
+      "dishName": "Sauce de Thon, Grains, Brédes",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 4,
+      "dishPrice": 2,
+      "dishHealthiness": 5,
+      "dishSeasonality": "all",
+      "leftovers": true,
+      "vegetarian": false,
+      "star": true,
+      "recurrent": false
+    },
+    {
+      "dishName": "Sauce de Thon, Grains",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 4,
+      "dishPrice": 2,
+      "dishHealthiness": 4,
+      "dishSeasonality": "all",
+      "leftovers": true,
+      "vegetarian": false,
+      "star": true,
+      "recurrent": false
+    }
+  ]
+}
+
+

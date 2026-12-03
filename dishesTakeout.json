@@ -1,0 +1,81 @@
+{
+  "dishes": [
+    {
+      "dishName": "Kebab du midi",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+        "2026-11-26"
+      ],
+      "dishOrigin": "takeout",
+      "time": 3,
+      "budget": 3,
+      "healthy": 1,
+      "season": "all",
+      "leftovers": false,
+      "vegetarian": false,
+      "recurrent": "bi-weekly",
+      "star": true
+    },
+    {
+      "dishName": "Macdo",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "takeout",
+      "time": 4,
+      "budget": 4,
+      "healthy": 1,
+      "season": "all",
+      "leftovers": false,
+      "vegetarian": false,
+      "recurrent": "monthly",
+      "star": true
+    },
+    {
+      "dishName": "Pizza",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "takeout",
+      "time": 5,
+      "budget": 7,
+      "healthy": 3,
+      "season": "all",
+      "leftovers": true,
+      "vegetarian": false,
+      "recurrent": "monthly",
+      "star": true
+    },
+    {
+      "dishName": "Indien",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+      ],
+      "dishOrigin": "takeout",
+      "time": 6,
+      "budget": 8,
+      "healthy": 5,
+      "season": "all",
+      "leftovers": true,
+      "vegetarian": false,
+      "recurrent": "monthly",
+      "star": true
+    },
+    {
+      "dishName": "Jap du midi",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+        "2026-12-01"
+      ],
+      "dishOrigin": "takeout",
+      "time": 3,
+      "budget": 4,
+      "healthy": 3,
+      "season": "all",
+      "leftovers": false,
+      "vegetarian": false,
+      "recurrent": "bi-weekly",
+      "star": true
+    }
+  ]
+}
