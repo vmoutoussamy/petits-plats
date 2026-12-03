@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>petits-plats</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#" aria-label="petits-plats home"><span>🥗</span><strong>petits-plats</strong></a>
+    <nav>
+      <button class="nav-item active" data-screen="planning"><span>📅</span><b>Planning</b></button>
+      <button class="nav-item" data-screen="statistics"><span>📊</span><b>Statistics</b></button>
+      <button class="nav-item" data-screen="dishes"><span>🥘</span><b>Dishes</b></button>
+    </nav>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="todayLabel"></p>
+        <h1 id="pageTitle">Plan your week</h1>
+      </div>
+      <button class="avatar" aria-label="Profile">VM</button>
+    </header>
+
+    <section id="planning" class="screen active">
+      <div class="planning-layout">
+        <div class="planner">
+          <div class="section-heading">
+            <div><p class="eyebrow">MEAL PLANNER</p><h2>Choose your dates</h2></div>
+            <button class="ghost-button" id="prevWeek" aria-label="Previous week">‹</button>
+          </div>
+          <div class="date-strip" id="dateStrip"></div>
+          <div class="meal-grid" id="mealGrid"></div>
+          <button class="primary-button generate" id="generateBtn"><span>✦</span> Generate plan</button>
+        </div>
+
+        <aside class="summary-panel">
+          <div class="summary-head"><div><p class="eyebrow">THIS PLAN</p><h2>Overview</h2></div><span class="meal-count" id="mealCount">7 meals</span></div>
+          <div class="score-cards" id="planScores"></div>
+          <div class="goal-progress">
+            <div class="progress-title"><span>Plan balance</span><strong id="balanceText">Good</strong></div>
+            <div class="progress-track"><span id="balanceBar"></span></div>
+          </div>
+          <div class="suggestions">
+            <div class="progress-title"><span>Suggested dishes</span><button class="text-button" id="shuffleBtn">Shuffle</button></div>
+            <div id="suggestionList"></div>
+          </div>
+          <button class="save-button" id="saveBtn">Save meal plan <span>→</span></button>
+        </aside>
+      </div>
+    </section>
+
+    <section id="statistics" class="screen">
+      <div class="stats-grid">
+        <article class="panel goals-panel">
+          <div class="section-heading"><div><p class="eyebrow">YOUR TARGETS</p><h2>Weekly goals</h2></div></div>
+          <div id="goalControls"></div>
+        </article>
+        <article class="panel">
+          <p class="eyebrow">DISH ORIGIN</p><h2>Distribution</h2>
+          <div class="origin-chart" id="originChart"></div>
+        </article>
+        <article class="panel history-panel">
+          <div class="section-heading"><div><p class="eyebrow">CONSISTENCY</p><h2>Recent activity</h2></div></div>
+          <div class="history-bars" id="historyBars"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="dishes" class="screen">
+      <div class="dishes-toolbar">
+        <div class="search-wrap">⌕ <input id="dishSearch" placeholder="Search dishes..." autocomplete="off"></div>
+        <button class="primary-button" id="addDishBtn">＋ Add dish</button>
+      </div>
+      <div class="dishes-table panel">
+        <div class="table-head"><span>Dish</span><span>Origin</span><span>Scores</span><span>Tags</span><span></span></div>
+        <div id="dishRows"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="dishModal">
+    <form class="dish-modal" id="dishForm">
+      <div class="modal-head"><div><p class="eyebrow">DISH DETAILS</p><h2 id="modalTitle">Add a dish</h2></div><button type="button" class="close-button" id="closeModal">×</button></div>
+      <input type="hidden" id="dishId">
+      <label>Dish name<input id="dishName" maxlength="80" required></label>
+      <label>Description<textarea id="dishDescription" maxlength="280" rows="3"></textarea></label>
+      <div class="form-grid">
+        <label>Origin<select id="dishOrigin"><option value="homecooked">Home cooked</option><option value="processed">Processed</option><option value="takeout">Takeout</option></select></label>
+        <label>Season<select id="dishSeason"><option value="all">All year</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select></label>
+      </div>
+      <div class="score-inputs">
+        <label>⏳ Time<div class="stepper" data-field="time"><button type="button" data-step="-1">−</button><strong id="timeValue">3</strong><button type="button" data-step="1">＋</button></div></label>
+        <label>€ Budget<div class="stepper" data-field="price"><button type="button" data-step="-1">−</button><strong id="priceValue">3</strong><button type="button" data-step="1">＋</button></div></label>
+        <label>🥦 Health<div class="stepper" data-field="healthy"><button type="button" data-step="-1">−</button><strong id="healthyValue">3</strong><button type="button" data-step="1">＋</button></div></label>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="dishVeg"> <span>Vegetarian</span></label>
+        <label><input type="checkbox" id="dishStar"> <span>Favorite</span></label>
+        <label><input type="checkbox" id="dishLeftovers"> <span>Leftovers</span></label>
+        <label><input type="checkbox" id="dishWeekend"> <span>Weekend</span></label>
+      </div>
+      <button class="save-button" type="submit">Save dish <span>→</span></button>
+    </form>
+  </div>
+  <div class="toast" id="toast">Meal plan saved</div>
+  <script src="/app.js"></script>
+</body>
+</html>
