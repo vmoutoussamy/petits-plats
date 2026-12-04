@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Petits Plats</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div>
+          <strong>Petits Plats</strong>
+          <span>Meal planner</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="planner"><span class="nav-icon">▦</span>Planner</button>
+        <button class="nav-item" data-view="dishes"><span class="nav-icon">♨</span>Dishes</button>
+        <button class="nav-item" data-view="preferences"><span class="nav-icon">◎</span>Preferences</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="mini-card">
+          <span class="mini-label">Weekly balance</span>
+          <div class="balance-line"><span>Vegetarian</span><strong id="vegBalance">60%</strong></div>
+          <div class="progress"><i id="vegProgress"></i></div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <button class="mobile-menu" aria-label="Open menu">☰</button>
+        <div class="title-wrap">
+          <p class="eyebrow">YOUR WEEK</p>
+          <h1 id="weekTitle">Meal planner</h1>
+        </div>
+        <button class="generate-button" id="generateButton">
+          <span>✦</span> Generate plan
+        </button>
+      </header>
+
+      <section class="content" id="plannerView">
+        <div class="toolbar">
+          <div class="week-nav">
+            <button id="previousWeek" aria-label="Previous week">‹</button>
+            <button id="nextWeek" aria-label="Next week">›</button>
+            <strong id="dateRange"></strong>
+          </div>
+          <div class="controls">
+            <label>Lunches
+              <select id="lunches">
+                <option>5</option><option selected>7</option><option>4</option><option>3</option>
+              </select>
+            </label>
+            <label>Dinners
+              <select id="dinners">
+                <option>5</option><option selected>7</option><option>4</option><option>3</option>
+              </select>
+            </label>
+            <button class="filter-button" id="filterButton">◎ Filters <span id="filterCount">4</span></button>
+          </div>
+        </div>
+
+        <div class="week-grid" id="weekGrid">
+          <div class="loading">Preparing your week…</div>
+        </div>
+      </section>
+
+      <section class="content hidden" id="dishesView">
+        <div class="section-heading">
+          <div><p class="eyebrow">COLLECTION</p><h2>Your dishes</h2></div>
+          <label class="search-box"><span>⌕</span><input id="dishSearch" placeholder="Search dishes" /></label>
+        </div>
+        <div class="dish-grid" id="dishGrid"></div>
+      </section>
+
+      <section class="content hidden" id="preferencesView">
+        <div class="section-heading">
+          <div><p class="eyebrow">GUIDANCE</p><h2>Preferences</h2></div>
+        </div>
+        <div class="preferences-card">
+          <div id="rangeFields"></div>
+          <label class="season-toggle">
+            <div><strong>Seasonal meals</strong><span>Only suggest ingredients in season</span></div>
+            <input id="seasonal" type="checkbox" checked />
+            <i></i>
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <div class="backdrop hidden" id="backdrop"></div>
+    <aside class="filter-panel" id="filterPanel">
+      <div class="filter-header"><strong>Plan preferences</strong><button id="closeFilters">×</button></div>
+      <div class="filter-content" id="filterContent"></div>
+      <button class="apply-button" id="applyFilters">Apply & generate</button>
+    </aside>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
