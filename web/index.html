@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ed">
+  <title>Petits Plats — weekly meal planning</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Petits Plats home"><span aria-hidden="true">🥗</span> petits plats</a>
+    <nav aria-label="Main navigation">
+      <button class="nav-button active" data-view="planning">Planning</button>
+      <button class="nav-button" data-view="library">Dishes library</button>
+      <button class="nav-button" data-view="statistics">Statistics</button>
+    </nav>
+    <div class="score-pill" id="month-score">🥦 0&nbsp; · &nbsp;€ 0 <small>last month</small></div>
+  </header>
+
+  <main>
+    <section id="planning-view" class="view">
+      <div class="page-heading">
+        <div><p class="eyebrow">YOUR TABLE, YOUR RHYTHM</p><h1>Make room for good food.</h1><p class="subheading">A little planning makes the whole week feel lighter.</p></div>
+        <div class="month-nav"><button id="prev-month" class="icon-button" aria-label="Previous month">‹</button><h2 id="month-title"></h2><button id="next-month" class="icon-button" aria-label="Next month">›</button><button id="today-button" class="soft-button">Today</button></div>
+      </div>
+      <div class="planning-grid">
+        <div class="calendar-card">
+          <div class="calendar-weekdays"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+          <div class="calendar-days" id="calendar-days"></div>
+          <p class="calendar-hint">Choose upcoming days, up to two weeks ahead. Each day has a lunch and dinner.</p>
+        </div>
+        <aside class="selection-card">
+          <div><p class="eyebrow">YOUR WEEK</p><h2 id="selection-title">Start with a day</h2><p id="selection-copy" class="muted">Select a date on the calendar to begin planning.</p></div>
+          <div id="selected-days"></div>
+          <button id="generate-button" class="primary-button" hidden>✨ Generate plan</button>
+        </aside>
+      </div>
+      <section id="plan-builder" class="plan-builder" hidden>
+        <div class="builder-heading"><div><p class="eyebrow">THE FUN PART</p><h2>Bring your week together</h2><p class="muted">Drag a dish into a meal, or tap a dish and choose a slot.</p></div><button id="save-plan" class="primary-button" disabled>Save plan</button></div>
+        <div id="meal-slots" class="meal-slots"></div>
+        <div class="suggestion-columns">
+          <div><h3>Suggested for you</h3><div id="suggested-list" class="dish-chips"></div></div>
+          <div><h3>Your weekly regulars</h3><div id="recurrent-list" class="dish-chips"></div></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="library-view" class="view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">YOUR PERSONAL COLLECTION</p><h1>Dishes worth coming back to.</h1><p class="subheading">Find a favorite, or add something new to the table.</p></div><button id="add-dish-button" class="primary-button">＋ Add a dish</button></div>
+      <div class="filter-row" id="filters">
+        <button class="filter-chip active" data-filter="all">All dishes</button><button class="filter-chip" data-filter="Homecooked">🥘 Homecooked</button><button class="filter-chip" data-filter="Processed">🥫 Processed</button><button class="filter-chip" data-filter="Takeout">🍕 Takeout</button><button class="filter-chip" data-filter="favorite">♥ Favorites</button><button class="filter-chip" data-filter="vegetarian">🌿 Vegetarian</button>
+        <select id="season-filter" aria-label="Filter by season"><option value="">All seasons</option><option value="winter">Winter</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option></select>
+      </div>
+      <label class="search-box"><span>⌕</span><input id="dish-search" type="search" placeholder="Search your dishes…" autocomplete="off"></label>
+      <div id="dish-list" class="dish-grid"></div>
+      <div class="pagination"><button id="previous-page" class="soft-button">← Previous</button><span id="page-label"></span><button id="next-page" class="soft-button">Next →</button></div>
+    </section>
+
+    <section id="statistics-view" class="view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">A LOOK BACK AT YOUR TABLE</p><h1>Good habits, in season.</h1><p class="subheading">Your planned meals add up to a fuller picture.</p></div></div>
+      <div class="stats-tabs"><button class="filter-chip active" data-period="week">Last week</button><button class="filter-chip" data-period="month">Last month</button><button class="filter-chip" data-period="6months">Last 6 months</button><button class="filter-chip" data-period="year">Last year</button></div>
+      <div class="stats-summary"><article><span>🥦</span><p class="eyebrow">HEALTH SCORE</p><strong id="health-total">0</strong><small>across all planned meals</small></article><article><span>€</span><p class="eyebrow">PRICE SCORE</p><strong id="price-total">0</strong><small>across all planned meals</small></article><article><span>🍽️</span><p class="eyebrow">MEALS PLANNED</p><strong id="meal-total">0</strong><small id="stats-range">this period</small></article></div>
+      <div class="history-card"><h2>Daily scores</h2><div id="stats-days"></div></div>
+    </section>
+  </main>
+  <dialog id="dish-dialog"><form id="dish-form" method="dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">DISH LIBRARY</p><h2 id="dialog-title">Add a dish</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="Close">×</button></div>
+    <input type="hidden" name="id">
+    <label>Dish name<input required maxlength="80" name="name"></label>
+    <label>Description <span class="muted">(optional)</span><textarea maxlength="280" name="description" rows="2"></textarea></label>
+    <div class="form-grid"><label>Origin<select name="origin"><option>Homecooked</option><option>Processed</option><option>Takeout</option></select></label><label>Season<select name="seasonality"><option value="all">All year</option><option>winter</option><option>spring</option><option>summer</option><option>autumn</option></select></label></div>
+    <div class="form-grid"><label>🥦 Healthiness (1–5)<input type="number" min="1" max="5" value="3" name="healthyScore"></label><label>€ Price (1–5)<input type="number" min="1" max="5" value="3" name="priceScore"></label><label>⏳ Time (1–5)<input type="number" min="1" max="5" value="3" name="timeScore"></label><label>Recurrence<select name="recurrence"><option value="">None</option><option value="weekly">Weekly</option><option value="bi-weekly">Every two weeks</option><option value="monthly">Monthly</option></select></label></div>
+    <div class="check-row"><label><input type="checkbox" name="vegetarian"> Vegetarian</label><label><input type="checkbox" name="leftovers"> Leftovers</label><label><input type="checkbox" name="favorite"> Favorite</label><label><input type="checkbox" name="weekend"> Weekend</label></div>
+    <p id="form-error" class="form-error" role="alert"></p><button class="primary-button" type="submit">Save dish</button>
+  </form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
