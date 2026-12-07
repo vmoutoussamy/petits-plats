@@ -1,20 +1,23 @@
 {
   "dishes": [
     {
-      "dishName": "Kebab du midi",
+      "dishName": "Kebab",
       "dateAdded": "2026-11-30",
       "occurence": [
-        "2026-11-26"
+        {
+          "date": "2026-11-26",
+          "meal": "Lunch"
+        }
       ],
       "dishOrigin": "takeout",
-      "time": 3,
-      "budget": 3,
-      "healthy": 1,
-      "season": "all",
-      "leftovers": false,
-      "vegetarian": false,
-      "recurrent": "bi-weekly",
-      "star": true
+      "dishTime": 3,
+      "dishPrice": 3,
+      "dishHealthiness": 1,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "bi-weekly"
     },
     {
       "dishName": "Macdo",
@@ -22,14 +25,14 @@
       "occurence": [
       ],
       "dishOrigin": "takeout",
-      "time": 4,
-      "budget": 4,
-      "healthy": 1,
-      "season": "all",
-      "leftovers": false,
-      "vegetarian": false,
-      "recurrent": "monthly",
-      "star": true
+      "dishTime": 4,
+      "dishPrice": 4,
+      "dishHealthiness": 1,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "monthly"
     },
     {
       "dishName": "Pizza",
@@ -37,14 +40,14 @@
       "occurence": [
       ],
       "dishOrigin": "takeout",
-      "time": 5,
-      "budget": 7,
-      "healthy": 3,
-      "season": "all",
-      "leftovers": true,
-      "vegetarian": false,
-      "recurrent": "monthly",
-      "star": true
+      "dishTime": 5,
+      "dishPrice": 7,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "monthly"
     },
     {
       "dishName": "Indien",
@@ -52,30 +55,37 @@
       "occurence": [
       ],
       "dishOrigin": "takeout",
-      "time": 6,
-      "budget": 8,
-      "healthy": 5,
-      "season": "all",
-      "leftovers": true,
-      "vegetarian": false,
-      "recurrent": "monthly",
-      "star": true
+      "dishTime": 6,
+      "dishPrice": 8,
+      "dishHealthiness": 5,
+      "dishSeasonality": "all",
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "monthly"
     },
     {
       "dishName": "Jap du midi",
       "dateAdded": "2026-11-30",
       "occurence": [
-        "2026-12-01"
+         {
+          "date": "2026-12-01",
+          "meal": "Lunch"
+        },
+        {
+          "date": "2026-11-16",
+          "meal": "Lunch"
+        }
       ],
       "dishOrigin": "takeout",
-      "time": 3,
-      "budget": 4,
-      "healthy": 3,
-      "season": "all",
-      "leftovers": false,
-      "vegetarian": false,
-      "recurrent": "bi-weekly",
-      "star": true
+      "dishTime": 3,
+      "dishPrice": 4,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "bi-weekly"
     }
   ]
 }

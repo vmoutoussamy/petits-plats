@@ -10,10 +10,10 @@
       "dishPrice": 4,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
-      "leftovers": true,
-      "vegetarian": false,
-      "star": true,
-      "recurrent": false
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "false"
     },
     {
       "dishName": "Rougail saucisse, Grains",
@@ -25,10 +25,10 @@
       "dishPrice": 4,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
-      "leftovers": true,
-      "vegetarian": false,
-      "star": true,
-      "recurrent": false
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "false"
     },
     {
       "dishName": "Couscous",
@@ -40,10 +40,10 @@
       "dishPrice": 3,
       "dishHealthiness": 4,
       "dishSeasonality": "summer",
-      "leftovers": true,
-      "vegetarian": false,
-      "recurrent": false,
-      "star": false
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": false,
+      "recurrent": "false"
     },
     {
       "dishName": "Couscous Vege",
@@ -55,10 +55,10 @@
       "dishPrice": 3,
       "dishHealthiness": 5,
       "dishSeasonality": "summer",
-      "leftovers": true,
-      "vegetarian": true,
-      "recurrent": false,
-      "star": true
+      "dishLeftovers": true,
+      "dishVege": true,
+      "dishStar": true,
+      "recurrent": "false"
     },
     {
       "dishName": "Big Salade",
@@ -70,10 +70,10 @@
       "dishPrice": 2,
       "dishHealthiness": 5,
       "dishSeasonality": "spring",
-      "leftovers": false,
-      "vegetarian": true,
-      "star": false,
-      "recurrent": false
+      "dishLeftovers": false,
+      "dishVege": true,
+      "dishStar": false,
+      "recurrent": "false"
     },
     {
       "dishName": "Soupe Classique",
@@ -85,25 +85,29 @@
       "dishPrice": 1,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
-      "leftovers": true,
-      "vegetarian": true,
-      "star": true,
-      "recurrent": false
+      "dishLeftovers": true,
+      "dishVege": true,
+      "dishStar": true,
+      "recurrent": "false"
     },
     {
       "dishName": "Soupe au Gruyère",
       "dateAdded": "2026-11-30",
-      "occurence": [
+     "occurence": [
+        {
+          "date": "2026-11-29",
+          "meal": "Dinner"
+        }
       ],
       "dishOrigin": "homeCooked",
       "dishTime": 4,
       "dishPrice": 1,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
-      "leftovers": true,
-      "vegetarian": true,
-      "star": false,
-      "recurrent": false
+      "dishLeftovers": true,
+      "dishVege": true,
+      "dishStar": false,
+      "recurrent": "false"
     },
     {
       "dishName": "Sauce de Thon, Grains, Brédes",
@@ -115,10 +119,10 @@
       "dishPrice": 2,
       "dishHealthiness": 5,
       "dishSeasonality": "all",
-      "leftovers": true,
-      "vegetarian": false,
-      "star": true,
-      "recurrent": false
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "false"
     },
     {
       "dishName": "Sauce de Thon, Grains",
@@ -130,11 +134,133 @@
       "dishPrice": 2,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
-      "leftovers": true,
-      "vegetarian": false,
-      "star": true,
-      "recurrent": false
-    }
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "false"
+    },
+        {
+      "dishName": "Porc aux herbes, Concombre",
+      "dateAdded": "2026-11-30",
+      "occurence": [
+        {
+          "date": "2026-11-28",
+          "meal": "Dinner"
+        }
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 5,
+      "dishPrice": 5,
+      "dishHealthiness": 4,
+      "dishSeasonality": "all",
+      "dishLeftovers": true,
+      "dishVege": false,
+      "dishStar": true,
+      "recurrent": "false"
+    },
+    {
+      "dishName": "Grill Cheese, Salade",
+      "dateAdded": "2026-11-30",
+     "occurence": [
+        {
+          "date": "2026-11-23",
+          "meal": "Dinner"
+        }
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 3,
+      "dishPrice": 2,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": false,
+      "recurrent": "false"
+    },    
+    {
+      "dishName": "Riz Sardine",
+      "dateAdded": "2026-11-30",
+     "occurence": [
+        {
+          "date": "2026-11-24",
+          "meal": "Lunch"
+        }
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 3,
+      "dishPrice": 2,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": false,
+      "recurrent": "weekly"
+    },
+    {
+      "dishName": "Riz Sardine, Grains",
+      "dateAdded": "2026-11-30",
+     "occurence": [
+        {
+          "date": "2026-11-17",
+          "meal": "Lunch"
+        }
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 4,
+      "dishPrice": 2,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": false,
+      "recurrent": "weekly"
+    },
+    {
+      "dishName": "Saucisse Lentilles, Bredes",
+      "dateAdded": "2026-11-30",
+     "occurence": [
+        {
+          "date": "2026-11-17",
+          "meal": "Dinner"
+        },
+        {
+          "date": "2026-11-14",
+          "meal": "Dinner"
+        }
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 5,
+      "dishPrice": 3,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": false,
+      "recurrent": "false"
+    },
+    {
+      "dishName": "Quiche, Salade",
+      "dateAdded": "2026-11-30",
+     "occurence": [
+        {
+          "date": "2026-11-15",
+          "meal": "Dinner"
+        },
+        {
+          "date": "2026-11-18",
+          "meal": "Dinner"
+        }
+      ],
+      "dishOrigin": "homeCooked",
+      "dishTime": 4,
+      "dishPrice": 3,
+      "dishHealthiness": 3,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishStar": false,
+      "recurrent": "false"
+    }   
   ]
 }
 
