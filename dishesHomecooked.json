@@ -12,7 +12,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": true,
       "dishVege": false,
-      "dishStar": true,
+      "dishFavorite": true,
       "recurrent": "false"
     },
     {
@@ -27,7 +27,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": true,
       "dishVege": false,
-      "dishStar": true,
+      "dishFavorite": true,
       "recurrent": "false"
     },
     {
@@ -42,7 +42,7 @@
       "dishSeasonality": "summer",
       "dishLeftovers": true,
       "dishVege": false,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "false"
     },
     {
@@ -57,7 +57,7 @@
       "dishSeasonality": "summer",
       "dishLeftovers": true,
       "dishVege": true,
-      "dishStar": true,
+      "dishFavorite": true,
       "recurrent": "false"
     },
     {
@@ -72,7 +72,7 @@
       "dishSeasonality": "spring",
       "dishLeftovers": false,
       "dishVege": true,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "false"
     },
     {
@@ -87,7 +87,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": true,
       "dishVege": true,
-      "dishStar": true,
+      "dishFavorite": true,
       "recurrent": "false"
     },
     {
@@ -106,7 +106,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": true,
       "dishVege": true,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "false"
     },
     {
@@ -121,7 +121,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": true,
       "dishVege": false,
-      "dishStar": true,
+      "dishFavorite": true,
       "recurrent": "false"
     },
     {
@@ -136,7 +136,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": true,
       "dishVege": false,
-      "dishStar": true,
+      "dishFavorite": true,
       "recurrent": "false"
     },
         {
@@ -155,7 +155,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": true,
       "dishVege": false,
-      "dishStar": true,
+      "dishFavorite": true,
       "recurrent": "false"
     },
     {
@@ -174,7 +174,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": false,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "false"
     },    
     {
@@ -193,7 +193,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": false,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "weekly"
     },
     {
@@ -212,7 +212,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": false,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "weekly"
     },
     {
@@ -235,7 +235,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": false,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "false"
     },
     {
@@ -258,7 +258,7 @@
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": false,
-      "dishStar": false,
+      "dishFavorite": false,
       "recurrent": "false"
     }   
   ]
