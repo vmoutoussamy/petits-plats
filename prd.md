@@ -15,115 +15,143 @@ variety and dietary flexibility during the week.
 - Secondary goal: Create a customised dishes database from user inputs with various parameters
 - Third goal: Visualise dishes consumption history 
 
-## User Stories & Functional Requirements
+## Definition of Data
 
-| Priority | User Story | Acceptance Criteria |
-| --- | --- | --- |
-| P0 | The user wants to add a new dish so that it will be available as a dish suggestion | The dish should be added to the database with default values or values set by the user. |
-| P0 | The user wants to plan future meals starting after the previous planned meal, based on dishes suggestions that have my overall goals taken into consideration | If there is no planned meal set, start from the current day. Planned meals should be saved in the database. The user should see the plan's scores the Healthiness, Budget, Time and number of Vegetarian dish before saving| 
-| P1 | The user wants to modify an existing dish so that it will be available as a dish suggestion | The dish should be modified in the database with values set by the user. |
-| P1 | The user wants to modify up to 2 weeks of existing planned meals | planned meals should be updatable in the database |
-| P1 | The user wants to check the current scores | The average scores need to be calculated and displayed |
-| P1 | The user wants to see specific favorite dishes more often than the rest in suggestion. | At least one favorite dish is suggest when generating a plan |
-| P1 | The user wants to always see at least 2 recurrent dishes in suggestion |Suggestions should always contain at least 2 recurrent dishes but they can be discarded by the user | 
-| P2 | The user wants to search for a specific dish based on name, time, price, healthiness, meal type and dish type | Dishes should be shown dynamically while typing in the search bar |
+### Dish
 
-
-## User Experience & Design
-
-### User Experience
-
-Planning meals:
-User sees the current calendar month and current date. 
-User selects a number of days from the current date.
-User clicks on generate a plan.
-User sees dish suggestions and can select them for either Lunch or Dinner for the timeframe or
-discard a dish, which will automatically be replaced by new and different suggestions.
-User can see the overall plan before confirming/saving.
-
-Adding a dish:
-User sees all the current dishes.
-User clicks on adding a dish.
-User sees all the default values of the dish.
-User clicks to modify values.
-User clicks save.
-
-### Design
-
-The application logo should be 🥗.
-
-Logos used in the User Interface:
-- Time is ⏳
-- Budget and Price is €
-- Healthiness is 🥦
-
-Scores should use emoji instead of numbers. For instance a dish with a score of 5 for Healthiness,
-should show "🥦🥦🥦🥦🥦".
-
-The application has three main screens:
-- Planning
-  - This is the main screen of the application. The user can start planning by selecting dates and
-  dishes and see dishes suggestions
-- Statistics
-  - This is the screen where all goals are listed and can be modified
-  - The use should be able to monitor all previous planned meals compare to goals
-- Dishes Screen
-
-## Parameters
-
-### Dishes
+Here is the definition of a Dish in the database:
 
 | VariableName | Description | type | Notes | Optional (yes/no) |
 | --- | --- | --- | --- | --- |
 | dishName | Name of the dish | string | 80 characters max | no |
 | dishDescription | Short description of the dish | string | 280 characters max | yes |
-| dishOrigin | Is this home cooked ? Or mainly contains processed food? Or is it coming from a restaurant? | string | can only be either "homecooked", "processed" or "takeout" | no |
-| dishTimeScore | Amount of time needed to make or get the dish | int | from "1 to 5", default is "3" | no |
-| dishPriceScore | Overall price of the dish | int | from "1 to 5", default is "3" | no |
+| dishOrigin | Is this home cooked ? Or mainly contains processed food? Or is it coming from a restaurant? | string | can only be either "Homecooked", "Processed" or "Takeout" | no |
 | dishHealthyScore | Overall healthiness of the dish | int | from "1 to 5", default is "3" | no |
+| dishPriceScore | Overall price of the dish | int | from "1 to 5", default is "3" | no |
+| dishTimeScore | Amount of time needed to make or get the dish | int | from "1 to 5", default is "3" | no |
 | dishSeasonality | "all", "winter", "spring", "summer", "autumn" | string | can only be either "all", "winter", "spring", "summer" or "autumn". See #seasons | no |
 | dishLeftovers | Will the dish have leftovers to be used in another meal? | boolean | "true" or "false", default is "false" | yes |
 | dishVege | Is the dish vegetarian or not? | boolean | "true" or "false", default is "false" | no |
-| dishStar | Is the dish an user favorite or not | boolean | "true" or "false", default is "false" | yes |
+| dishFavorite | Is the dish an user favorite or not | boolean | "true" or "false", default is "false" | yes |
 | dishAddedTime | Date of when a dish was added | date in format YYYY-MM-DD | | no |
-| dishPlanHistory | All dates when the dish was planned | dates | | no |
+| dishPlanHistory | All dates when the dish was planned plus if it was for a Lunch or a Dinner| dates + Lunch or Dinner | | no |
 | dishRecurrence | Should the dish be available as a recurrent meal (weekly, bi-weekly and monthly)? | string | can only be either "weekly", "bi-weekly" or "monthly". "weekly" = always shown in suggestions. "bi-weekly" = Only shown in suggestions 2 weeks after the time it was planned (Get the week number of the last entry of dishPlanHistory, add 2). "monthly" = Only shown in suggestion the next month after the last time it was planned (define the next month from getting the last month of the last entry of dishPlanHistory) | yes |
 | dishWeekend | Should the dish be prepared during the week-end?   | boolean | "true" or "false", default is "false" | yes |
 
-dishes.json defines some dishes that can be used out of the box.
+dishesHomecooked.json, dishesProcessed.json and dishesTakeout.json defines some dishes that must be
+used out of the box.
 
-### Seasons
+#### Seasons
 
-seasons:
+"Seasons" are groups of months. They should be defined as follows:
+
   - all: [January, February, March, April, May, June, July, August, September, October, November, December]
   - spring: [March, April, May]
   - summer: [June, July, August]
   - autumn: [September, October, November]
   - winter: [December, January, February] 
 
-## Meal Goals
+### Meals
 
-All dishes must have dish scores: a dishHealthyScore, a dishPriceScore and a dishTimeScore.
-After meals are planned and saved, all dishes scores should be respectively added to global meals
-scores: globalMealsHealthyScore, globalMealsPriceScore and globalMealsTimeScore.
+"Meals" refers to all "Dish" that was planned and save for each day.
 
-Global meals goals: MealsHealthyScoreGoal, MealsPriceScoreGoal and MealsTimeScoreGoal should be initiated
-and editable by the user and respectively represent the target of the 3 global meals scores. The
-global meals goals should range from 1 to 5 and the default value should be 3.
+#### Meals Scores
 
-## Dish Origin Goals
+The application will calculate the following "Meals Scores" as the sum of the "Dish Scores" for each
+day:
 
-Dish Origin Goals represent the ideal distribution of dishes per origin. The default value for
-homecooked is 60%, processed 25% and takeout 15%.
+- MealsHealthyScore,
+- MealsPriceScore,
 
-## Dishes suggestions
+## Suggested Dish
 
-Dishes suggestions should help the user to meet the global score by showing dishes that will
-influence the global meals scores toward the meals goals.
-The number of dishes suggestions should be equal to the number of meals for the selected days + 33%. 
-Always show at least 2 dishWeekend types of dish if week-end is selected. Show dishes based on 
-Dish Origin Goals and Global Meals goals.
-Always show recurrent dishes based on their reccurence.
+A "Suggested Dish" is a "Dish" shown to the user during the planning phase in the planning screen.
+
+The number of "Suggested Dish" should be equal to the number of meals for the "planned dates"
+selected by the user + an addition 33%: 
+
+- numberOfMeals = numberOfPlannedDates * 2
+- numberofSuggestedDish = numberOfMeals + integer(numberOfMeals * 0.33)
+
+An algorithm, called "algoDishSuggestions" will be used to select multiple "Suggested Dish" and
+can be described as follows:
+
+- Add all "Dish" with "dishSeasonality = all" + all "Dish" with "dishSeasonality = current season"
+in "tempListDishes",
+- Remove all "Dish" with "dishRecurrence = weekly" from "tempListDishes"
+- For "Dish" in "tempListDishes" with "dishRecurrence = bi-weekly", if "dishPlanHistory" contains
+the week before the current week, remove them from "tempListDishes",
+- For Dish in "tempListDishes" with "dishRecurrence = monthly", if "dishPlanHistory" contains
+the month before the current month, remove them from "tempListDishes",
+- Sort "tempListDishes" by "Dish" by less entries in "dishPlanHistory",
+- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.6)" "Homecooked" "Dish"
+with a ""dishHealthyScore" >= "3"" save it in "suggestedDishList" then remove it from
+"tempListDishes". 
+- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.25)" "processed" Dish with
+a ""dishHealthyScore" >= "3"" save it in "suggestedDishList" then remove it from "tempListDishes". 
+- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.15)" takeout Dish in
+"suggestedDishList" then remove it from "tempListDishes". 
+- Add "numberOfMeals * 0.33" randoms "Dish" from "tempListDishes" to "suggestedDishList" and remove
+them from "tempListDishes". 
+- Add the first "Dish" with "dishWeekend = True" from "tempListDishes" to "suggestedDishList" and
+remove it from "tempListDishes".
+- If there is no "Homecooked" "Dish" with a healthy score less than "3" in "suggestedDishList", add
+the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
+if there is none.
+- If there is no "proceessed" "Dish" with a healthy score less than "3" in "suggestedDishList", add
+the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
+if there is none.
+- If there is no "takeout" "Dish" with a healthy score less than "3" in "suggestedDishList", add
+the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
+if there is none.
+
+
+## User Experience & Design
+
+The application logo should be 🥗.
+
+Logos used in the User Interface:
+
+- Time is ⏳
+- Budget and Price is €
+- Healthiness is 🥦
+
+Dishes logos:
+- Homecooked 🥘
+- processed 🥫
+- takeout 🍕
+
+The application has three main screens:
+
+- **Planning**: This is the main screen of the application. 
+  - The main section is a calendar and should be at the forefront showing the current month. Past
+    planned meals should always be visible without taking too much space. The user should be able to
+    browse past and future month and automatically go back to the current month via a "today"
+    button. The user can select the next non-planned days up to 2 weeks in advance. After selecting
+    at least one day, a new button shows up "Generate Plan".
+      - Clicking the "Generate Plan" will show 2 sections
+        - Suggested: All "Suggested Dish" from "suggestedDishList" based on the "algoDishSuggestions",
+        - Recurrent: All "Dish" with "dishRecurrence = weekly",        
+      The user should now drag and drop "Dish" from the Suggested or Recurrent section into one
+      of the Lunch or Dinner bucket for a selected day.
+      When all buckets for the selected days are filled, show a "Save Plan" button that will update
+      the calendar and the "dishPlanHistory" of all planned dishes accordingly.
+  - The top right section side shows MealsHealthyScore, MealsPriceScore.  
+- **Dishes Library**: This is the screen where all dishes are listed and can be modified.
+  - The main focus should be on a "Search bar". 
+    - Typing in the "Search bar" should automatically update the list of dishes.
+  - On top the "Search bar", there should be buttons to filter the list of dishes
+    - "Homecooked", "Processed", "Takeout", "Favorite", "Winter", "Spring", "Summer", "Autumn",
+    "Vegetarian".
+  - The rest of the page should be the list of dishes sorted by the most recent addition. The
+  maximun of dishes shown per "page" is 20.
+- **Statistics**: This is the screen where the user will be able to monitor previous planned meals.
+  - Show "MealsHealthyScore" and "MealsPriceScore" for
+    - Last week
+    - Last month
+    - Last 6 months
+    - Last year
+
 
 ## Out of Scope
 
