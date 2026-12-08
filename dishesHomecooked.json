@@ -1,12 +1,11 @@
 {
   "dishes": [
     {
-      "dishName": "Rougail saucisse, Grains, Brédes",
+      "dishName": "Rougail saucisse",
       "dateAdded": "2026-11-30",
       "occurence": [
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 5,
       "dishPrice": 4,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
@@ -16,27 +15,11 @@
       "recurrent": "false"
     },
     {
-      "dishName": "Rougail saucisse, Grains",
+      "dishName": "Couscous Merguez",
       "dateAdded": "2026-11-30",
       "occurence": [
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 5,
-      "dishPrice": 4,
-      "dishHealthiness": 4,
-      "dishSeasonality": "all",
-      "dishLeftovers": true,
-      "dishVege": false,
-      "dishFavorite": true,
-      "recurrent": "false"
-    },
-    {
-      "dishName": "Couscous",
-      "dateAdded": "2026-11-30",
-      "occurence": [
-      ],
-      "dishOrigin": "homeCooked",
-      "dishTime": 5,
       "dishPrice": 3,
       "dishHealthiness": 4,
       "dishSeasonality": "summer",
@@ -51,7 +34,6 @@
       "occurence": [
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 5,
       "dishPrice": 3,
       "dishHealthiness": 5,
       "dishSeasonality": "summer",
@@ -66,7 +48,6 @@
       "occurence": [
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 3,
       "dishPrice": 2,
       "dishHealthiness": 5,
       "dishSeasonality": "spring",
@@ -81,7 +62,6 @@
       "occurence": [
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 4,
       "dishPrice": 1,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
@@ -100,7 +80,6 @@
         }
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 4,
       "dishPrice": 1,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
@@ -110,12 +89,11 @@
       "recurrent": "false"
     },
     {
-      "dishName": "Sauce de Thon, Grains, Brédes",
+      "dishName": "Sauce de Thon",
       "dateAdded": "2026-11-30",
       "occurence": [
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 4,
       "dishPrice": 2,
       "dishHealthiness": 5,
       "dishSeasonality": "all",
@@ -125,21 +103,6 @@
       "recurrent": "false"
     },
     {
-      "dishName": "Sauce de Thon, Grains",
-      "dateAdded": "2026-11-30",
-      "occurence": [
-      ],
-      "dishOrigin": "homeCooked",
-      "dishTime": 4,
-      "dishPrice": 2,
-      "dishHealthiness": 4,
-      "dishSeasonality": "all",
-      "dishLeftovers": true,
-      "dishVege": false,
-      "dishFavorite": true,
-      "recurrent": "false"
-    },
-        {
       "dishName": "Porc aux herbes, Concombre",
       "dateAdded": "2026-11-30",
       "occurence": [
@@ -149,7 +112,6 @@
         }
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 5,
       "dishPrice": 5,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
@@ -159,7 +121,7 @@
       "recurrent": "false"
     },
     {
-      "dishName": "Grill Cheese, Salade",
+      "dishName": "Grilled Cheese, Salade",
       "dateAdded": "2026-11-30",
      "occurence": [
         {
@@ -168,7 +130,6 @@
         }
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 3,
       "dishPrice": 2,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
@@ -187,7 +148,6 @@
         }
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 3,
       "dishPrice": 2,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
@@ -197,26 +157,7 @@
       "recurrent": "weekly"
     },
     {
-      "dishName": "Riz Sardine, Grains",
-      "dateAdded": "2026-11-30",
-     "occurence": [
-        {
-          "date": "2026-11-17",
-          "meal": "Lunch"
-        }
-      ],
-      "dishOrigin": "homeCooked",
-      "dishTime": 4,
-      "dishPrice": 2,
-      "dishHealthiness": 3,
-      "dishSeasonality": "all",
-      "dishLeftovers": false,
-      "dishVege": false,
-      "dishFavorite": false,
-      "recurrent": "weekly"
-    },
-    {
-      "dishName": "Saucisse Lentilles, Bredes",
+      "dishName": "Saucisse Lentilles",
       "dateAdded": "2026-11-30",
      "occurence": [
         {
@@ -229,7 +170,6 @@
         }
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 5,
       "dishPrice": 3,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
@@ -252,7 +192,6 @@
         }
       ],
       "dishOrigin": "homeCooked",
-      "dishTime": 4,
       "dishPrice": 3,
       "dishHealthiness": 3,
       "dishSeasonality": "all",

@@ -10,7 +10,6 @@
         }
       ],
       "dishOrigin": "takeout",
-      "dishTime": 3,
       "dishPrice": 3,
       "dishHealthiness": 1,
       "dishSeasonality": "all",
@@ -25,7 +24,6 @@
       "occurence": [
       ],
       "dishOrigin": "takeout",
-      "dishTime": 4,
       "dishPrice": 4,
       "dishHealthiness": 1,
       "dishSeasonality": "all",
@@ -40,7 +38,6 @@
       "occurence": [
       ],
       "dishOrigin": "takeout",
-      "dishTime": 5,
       "dishPrice": 7,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
@@ -55,7 +52,6 @@
       "occurence": [
       ],
       "dishOrigin": "takeout",
-      "dishTime": 6,
       "dishPrice": 8,
       "dishHealthiness": 5,
       "dishSeasonality": "all",
@@ -78,7 +74,6 @@
         }
       ],
       "dishOrigin": "takeout",
-      "dishTime": 3,
       "dishPrice": 4,
       "dishHealthiness": 3,
       "dishSeasonality": "all",

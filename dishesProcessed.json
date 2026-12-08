@@ -14,7 +14,6 @@
         }
       ],
       "dishOrigin": "processed",
-      "dishTime": 2,
       "dishPrice": 2,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
@@ -29,7 +28,6 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishTime": 3,
       "dishPrice": 2,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
@@ -44,7 +42,6 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishTime": 5,
       "dishPrice": 4,
       "dishHealthiness": 2,
       "dishSeasonality": "Autumn, Winter",
@@ -59,7 +56,6 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishTime": 4,
       "dishPrice": 3,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
@@ -74,7 +70,6 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishTime": 4,
       "dishPrice": 3,
       "dishHealthiness": 4,
       "dishSeasonality": "all",
@@ -93,7 +88,6 @@
         }
       ],
       "dishOrigin": "processed",
-      "dishTime": 5,
       "dishPrice": 1,
       "dishHealthiness": 3,
       "dishSeasonality": "all",
@@ -112,7 +106,6 @@
         }
       ],
       "dishOrigin": "processed",
-      "dishTime": 2,
       "dishPrice": 2,
       "dishHealthiness": 3,
       "dishSeasonality": "all",

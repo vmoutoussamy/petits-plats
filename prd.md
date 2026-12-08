@@ -26,9 +26,8 @@ Here is the definition of a Dish in the database:
 | dishName | Name of the dish | string | 80 characters max | no |
 | dishDescription | Short description of the dish | string | 280 characters max | yes |
 | dishOrigin | Is this home cooked ? Or mainly contains processed food? Or is it coming from a restaurant? | string | can only be either "Homecooked", "Processed" or "Takeout" | no |
-| dishHealthyScore | Overall healthiness of the dish | int | from "1 to 5", default is "3" | no |
-| dishPriceScore | Overall price of the dish | int | from "1 to 5", default is "3" | no |
-| dishTimeScore | Amount of time needed to make or get the dish | int | from "1 to 5", default is "3" | no |
+| dishHealthyScore | Overall healthiness of the dish | int | from "1 to 10", default is "5" | no |
+| dishPriceScore | Overall price of the dish, 1 per 5euro | int | from "1 to 10", default is "5" | no |
 | dishSeasonality | "all", "winter", "spring", "summer", "autumn" | string | can only be either "all", "winter", "spring", "summer" or "autumn". See #seasons | no |
 | dishLeftovers | Will the dish have leftovers to be used in another meal? | boolean | "true" or "false", default is "false" | yes |
 | dishVege | Is the dish vegetarian or not? | boolean | "true" or "false", default is "false" | no |
@@ -104,22 +103,37 @@ if there is none.
 - If there is no "takeout" "Dish" with a healthy score less than "3" in "suggestedDishList", add
 the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
 if there is none.
+- For any "Dish" with "dishLeftovers = True", add the same "Dish" again in "suggestedDishList".
+- From all Dish with "dishFavorite = True" pick 2 with the least "dishPlanHistory" entries to "suggestedDishList".
 
 
 ## User Experience & Design
 
 The application logo should be 🥗.
 
+Prefer logo instead of name in the User Interface.
+
 Logos used in the User Interface:
 
-- Time is ⏳
-- Budget and Price is €
-- Healthiness is 🥦
+- Budget and Price: €
+- Healthiness: 🥦
 
 Dishes logos:
-- Homecooked 🥘
-- processed 🥫
-- takeout 🍕
+
+- Homecooked: 🥘
+- processed: 🥫
+- takeout: 🍕
+
+Seasons:
+
+- all: 🌲
+- winter: ❄️
+- spring: 🌸
+- summer: ☀️
+- autumn: 🍁
+
+Vegetarian: 🥬
+
 
 The application has three main screens:
 
