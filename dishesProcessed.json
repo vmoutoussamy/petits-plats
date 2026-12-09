@@ -15,7 +15,7 @@
       ],
       "dishOrigin": "processed",
       "dishPrice": 2,
-      "dishHealthiness": 4,
+      "dishHealthiness": 7,
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": true,
@@ -28,8 +28,8 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishPrice": 2,
-      "dishHealthiness": 3,
+      "dishPrice": 3,
+      "dishHealthiness": 5,
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": true,
@@ -42,8 +42,8 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishPrice": 4,
-      "dishHealthiness": 2,
+      "dishPrice": 6,
+      "dishHealthiness": 4,
       "dishSeasonality": "Autumn, Winter",
       "dishLeftovers": false,
       "dishVege": false,
@@ -56,8 +56,8 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishPrice": 3,
-      "dishHealthiness": 4,
+      "dishPrice": 1,
+      "dishHealthiness": 5,
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": true,
@@ -70,8 +70,8 @@
       "occurence": [
       ],
       "dishOrigin": "processed",
-      "dishPrice": 3,
-      "dishHealthiness": 4,
+      "dishPrice": 1,
+      "dishHealthiness": 5,
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": false,
@@ -89,14 +89,14 @@
       ],
       "dishOrigin": "processed",
       "dishPrice": 1,
-      "dishHealthiness": 3,
+      "dishHealthiness": 5,
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": true,
       "dishFavorite": false,
       "recurrent": "bi-weekly"
     },
-        {
+    {
       "dishName": "Riz Cassoulet Mitonnée",
       "dateAdded": "2026-11-30",
       "occurence": [
@@ -106,8 +106,26 @@
         }
       ],
       "dishOrigin": "processed",
-      "dishPrice": 2,
-      "dishHealthiness": 3,
+      "dishPrice": 1,
+      "dishHealthiness": 7,
+      "dishSeasonality": "all",
+      "dishLeftovers": false,
+      "dishVege": false,
+      "dishFavorite": false,
+      "recurrent": "false"
+    },
+    {
+      "dishName": "Hachis Parmentier Marie",
+      "dateAdded": "2026-12-09",
+      "occurence": [
+        {
+          "date": "2026-12-09",
+          "meal": "Lunch"
+        }
+      ],
+      "dishOrigin": "processed",
+      "dishPrice": 1,
+      "dishHealthiness": 5,
       "dishSeasonality": "all",
       "dishLeftovers": false,
       "dishVege": false,

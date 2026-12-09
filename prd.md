@@ -1,12 +1,12 @@
 # Product Requirements Document
 
-## Overview & Problem Statement
+## Overview
 
-- What? a web application called petits-plats, that helps you plan your meal for the
-week by suggesting seasonal dishes from various customisable criterias.
+- What? a web application called petits-plats, that helps you plan your meal for the week by
+suggesting seasonal dishes from various customisable criterias.
 - Who? One household.
 - Why? Finding the right balance between budget, healthiness and treating yourself when planning
-meals are hard. 
+meals is hard. 
 
 ## Application Goals
 
@@ -104,10 +104,13 @@ if there is none.
 the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
 if there is none.
 - For any "Dish" with "dishLeftovers = True", add the same "Dish" again in "suggestedDishList".
-- From all Dish with "dishFavorite = True" pick 2 with the least "dishPlanHistory" entries to "suggestedDishList".
+- From all Dish with "dishFavorite = True" pick 2 with the least "dishPlanHistory" entries to
+"suggestedDishList".
 
 
-## User Experience & Design
+## Design & User Experience
+
+### Design
 
 The application logo should be 🥗.
 
@@ -134,32 +137,36 @@ Seasons:
 
 Vegetarian: 🥬
 
+### User Experience
 
 The application has three main screens:
 
-- **Planning**: This is the main screen of the application. 
+- **Planning**: Main screen of the application. 
   - The main section is a calendar and should be at the forefront showing the current month. Past
     planned meals should always be visible without taking too much space. The user should be able to
     browse past and future month and automatically go back to the current month via a "today"
-    button. The user can select the next non-planned days up to 2 weeks in advance. After selecting
+    button. The user can select the next non-planned days up to two weeks in advance. After selecting
     at least one day, a new button shows up "Generate Plan".
-      - Clicking the "Generate Plan" will show 2 sections
+      - Clicking the "Generate Plan" will show two new sections
         - Suggested: All "Suggested Dish" from "suggestedDishList" based on the "algoDishSuggestions",
-        - Recurrent: All "Dish" with "dishRecurrence = weekly",        
+        - Recurrent: All "Dish" with "dishRecurrence = weekly",
+        - Custom: A search bar which will allow to add any "Dish" to be added to the Plan.        
       The user should now drag and drop "Dish" from the Suggested or Recurrent section into one
       of the Lunch or Dinner bucket for a selected day.
       When all buckets for the selected days are filled, show a "Save Plan" button that will update
       the calendar and the "dishPlanHistory" of all planned dishes accordingly.
-  - The top right section side shows MealsHealthyScore, MealsPriceScore.  
-- **Dishes Library**: This is the screen where all dishes are listed and can be modified.
+  - The top right section side shows "MealsHealthyScore", "MealsPriceScore".  
+- **Dishes Library**: Where all dishes are listed and can be modified.
   - The main focus should be on a "Search bar". 
     - Typing in the "Search bar" should automatically update the list of dishes.
   - On top the "Search bar", there should be buttons to filter the list of dishes
     - "Homecooked", "Processed", "Takeout", "Favorite", "Winter", "Spring", "Summer", "Autumn",
-    "Vegetarian".
+    "Vegetarian", "weekly", "bi-weekly", "monthly" and "Leftovers".
   - The rest of the page should be the list of dishes sorted by the most recent addition. The
   maximun of dishes shown per "page" is 20.
-- **Statistics**: This is the screen where the user will be able to monitor previous planned meals.
+    - The list should be sortable by "dishHealthyScore", "dishPriceScore" and number of entries in
+    "dishPlanHistory".
+- **Statistics**: Monitor previous planned meals.
   - Show "MealsHealthyScore" and "MealsPriceScore" for
     - Last week
     - Last month

@@ -18,6 +18,14 @@
       "dishName": "Couscous Merguez",
       "dateAdded": "2026-11-30",
       "occurence": [
+        {
+          "date": "2026-12-05",
+          "meal": "Dinner"
+        },
+        {
+          "date": "2026-12-07",
+          "meal": "Dinner"
+        }
       ],
       "dishOrigin": "homeCooked",
       "dishPrice": 3,
