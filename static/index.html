@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f2">
+    <title>petits-plats · A little more in balance</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="petits-plats home"><span class="brand-icon">🥗</span><span class="brand-name">petits-plats</span></a>
+        <p class="side-label">YOUR KITCHEN</p>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-link active" data-view="planning"><span>▦</span> Meal planner</button>
+          <button class="nav-link" data-view="library"><span>☷</span> Dishes library</button>
+          <button class="nav-link" data-view="statistics"><span>◷</span> Your statistics</button>
+        </nav>
+        <div class="side-note"><span class="note-mark">✳</span><p>A week that feels good, one meal at a time.</p></div>
+        <div class="profile"><span class="avatar">M</span><span><b>My household</b><small>Just for us</small></span><span class="profile-dots">···</span></div>
+      </aside>
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>My kitchen</span><span class="crumb-sep">/</span><b id="page-crumb">Meal planner</b></div>
+          <div class="topbar-right"><span class="today-date" id="today-label"></span><span class="status-dot"></span><span>Saved on this device</span></div>
+        </header>
+        <div id="view-root" class="view-root" aria-live="polite"></div>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <dialog id="dish-dialog" class="dish-dialog">
+      <form id="dish-form" method="dialog">
+        <div class="dialog-heading"><div><p class="eyebrow">YOUR RECIPE BOX</p><h2 id="dish-dialog-title">Add a dish</h2></div><button class="icon-button" type="button" id="close-dialog" aria-label="Close">×</button></div>
+        <input type="hidden" name="id">
+        <label>Dish name <input name="dishName" maxlength="80" required placeholder="e.g. Sunday tomato tart"></label>
+        <label>Description <textarea name="dishDescription" maxlength="280" rows="2" placeholder="A little note about this meal"></textarea></label>
+        <div class="form-grid">
+          <label>Kind
+            <select name="dishOrigin"><option>Homecooked</option><option>Processed</option><option>Takeout</option></select>
+          </label>
+          <label>Season
+            <select name="dishSeasonality"><option value="all">🌲 All year</option><option value="winter">❄️ Winter</option><option value="spring">🌸 Spring</option><option value="summer">☀️ Summer</option><option value="autumn">🍁 Autumn</option></select>
+          </label>
+          <label>Health score <span class="field-hint">🥦 1–10</span><input type="number" name="dishHealthyScore" min="1" max="10" value="5" required></label>
+          <label>Price score <span class="field-hint">€ 1–10</span><input type="number" name="dishPriceScore" min="1" max="10" value="5" required></label>
+          <label>Repeat
+            <select name="dishRecurrence"><option value="">Not recurrent</option><option value="weekly">Weekly</option><option value="bi-weekly">Every two weeks</option><option value="monthly">Monthly</option></select>
+          </label>
+          <label class="checkbox-label"><input type="checkbox" name="dishVege"> Vegetarian 🥬</label>
+        </div>
+        <div class="check-row">
+          <label class="checkbox-label"><input type="checkbox" name="dishLeftovers"> Makes leftovers</label>
+          <label class="checkbox-label"><input type="checkbox" name="dishFavorite"> A favorite</label>
+          <label class="checkbox-label"><input type="checkbox" name="dishWeekend"> Weekend meal</label>
+        </div>
+        <div class="dialog-actions"><button class="button button-quiet" type="button" id="cancel-dialog">Cancel</button><button class="button button-primary" type="submit">Save dish <span>↗</span></button></div>
+      </form>
+    </dialog>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

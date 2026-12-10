@@ -1,0 +1,454 @@
+const state = {
+  view: "planning",
+  dishes: [],
+  meals: [],
+  month: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  selectedDays: new Set(),
+  generated: false,
+  activeDate: null,
+  activeMeal: "Lunch",
+  plan: {},
+  pickerTab: "suggested",
+  pickerQuery: "",
+  filters: new Set(),
+  page: 1,
+  sortBy: "added",
+  stats: null,
+};
+
+const root = document.querySelector("#view-root");
+const toast = document.querySelector("#toast");
+const dialog = document.querySelector("#dish-dialog");
+const dishForm = document.querySelector("#dish-form");
+const fmtDay = new Intl.DateTimeFormat("en", { weekday: "long", month: "short", day: "numeric" });
+const fmtShort = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
+const fmtMonth = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
+const today = dateKey(new Date());
+document.querySelector("#today-label").textContent = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric" }).format(new Date());
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || `Request failed (${response.status})`);
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+function dateKey(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+
+function parseDate(value) {
+  return new Date(`${value}T12:00:00`);
+}
+
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+
+function showToast(message, isError = false) {
+  toast.textContent = message;
+  toast.classList.toggle("error", isError);
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function originEmoji(origin) {
+  return ({ Homecooked: "🥘", Processed: "🥫", Takeout: "🍕" })[origin] || "🥘";
+}
+
+function seasonEmoji(season) {
+  return ({ all: "🌲", winter: "❄️", spring: "🌸", summer: "☀️", autumn: "🍁" })[season] || "🌲";
+}
+
+function historyFor(dish) {
+  return state.meals.filter(meal => meal.dishId === dish.id);
+}
+
+async function refreshData() {
+  const [dishes, meals] = await Promise.all([api("/api/dishes"), api("/api/meals")]);
+  state.dishes = dishes;
+  state.meals = meals;
+}
+
+async function navigate(view) {
+  state.view = view;
+  document.querySelectorAll(".nav-link").forEach(button => button.classList.toggle("active", button.dataset.view === view));
+  document.querySelector("#page-crumb").textContent = ({ planning: "Meal planner", library: "Dishes library", statistics: "Your statistics" })[view];
+  if (view === "statistics") state.stats = await api("/api/stats");
+  render();
+}
+
+document.querySelectorAll(".nav-link").forEach(button => button.addEventListener("click", () => navigate(button.dataset.view).catch(error => showToast(error.message, true))));
+
+function render() {
+  if (state.view === "planning") renderPlanning();
+  if (state.view === "library") renderLibrary();
+  if (state.view === "statistics") renderStatistics();
+}
+
+function renderPlanning() {
+  const year = state.month.getFullYear();
+  const month = state.month.getMonth();
+  const first = new Date(year, month, 1);
+  const offset = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push(`<div class="day-cell empty"></div>`);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(year, month, day);
+    const key = dateKey(date);
+    const daily = state.meals.filter(meal => meal.date === key);
+    const minKey = today;
+    const max = new Date();
+    max.setDate(max.getDate() + 14);
+    const selectable = key >= minKey && key <= dateKey(max) && daily.length === 0;
+    const classes = ["day-cell", key === today ? "today" : "", daily.length ? "planned" : "", selectable ? "selectable" : "", state.selectedDays.has(key) ? "selected" : "", key < today ? "muted" : ""].filter(Boolean).join(" ");
+    const chips = daily.slice(0, 2).map(meal => `<span class="meal-chip ${meal.meal === "Dinner" ? "dinner" : ""}">${meal.meal === "Lunch" ? "L" : "D"} · ${escapeHTML(meal.dishName)}</span>`).join("");
+    cells.push(`<button class="${classes}" data-date="${key}" ${selectable ? "" : "disabled"} aria-label="${escapeHTML(fmtDay.format(date))}${daily.length ? ", planned" : ""}">
+      <span class="day-number">${day}</span>${chips}</button>`);
+  }
+  while (cells.length % 7) cells.push(`<div class="day-cell empty"></div>`);
+  const selectedDates = [...state.selectedDays].sort();
+  const currentMeals = selectedDates.flatMap(date => ["Lunch", "Dinner"].map(meal => ({ date, meal, dish: state.plan[`${date}/${meal}`] || null })));
+  const scoreMeals = state.meals.filter(meal => meal.date <= today);
+  const healthScore = scoreMeals.reduce((total, meal) => total + meal.dishHealthyScore, 0);
+  const priceScore = scoreMeals.reduce((total, meal) => total + meal.dishPriceScore, 0);
+  const plannerContent = state.generated ? renderPlanBuilder(selectedDates, currentMeals) : "";
+
+  root.innerHTML = `
+    <div class="page-heading"><div><p class="eyebrow">A LITTLE MORE IN BALANCE</p><h1>Plan your meals</h1><p class="subtitle">Make space for the meals that make your week.</p></div><button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button></div>
+    <div class="planner-top">
+      <section class="calendar-card">
+        <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
+        <div class="weekday-row">${["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map(day => `<span>${day}</span>`).join("")}</div>
+        <div class="calendar-grid">${cells.join("")}</div>
+        <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
+      </section>
+      <aside class="score-stack">
+        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Health points</span><div class="score-main"><span class="score-value">${healthScore}</span><span class="score-caption">all planned meals</span></div><div class="score-foot">A little balance, day by day</div></div>
+        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Price points</span><div class="score-main"><span class="score-value">${priceScore}</span><span class="score-caption">all planned meals</span></div><div class="score-foot">Your meal budget at a glance</div></div>
+      </aside>
+    </div>
+    <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up in your kitchen"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : "Your planned meals are always here when you need them."}</p></div>
+      <div class="planner-tools">${selectedDates.length ? `<button class="button button-quiet" id="clear-selection">Clear</button><button class="button button-primary" id="generate-plan">${state.generated ? "Refresh suggestions" : "Generate plan"} <span>↗</span></button>` : ""}</div></div>
+    ${plannerContent || renderUpcoming()}
+  `;
+  document.querySelector("#prev-month").addEventListener("click", () => { state.month = new Date(year, month - 1, 1); renderPlanning(); });
+  document.querySelector("#next-month").addEventListener("click", () => { state.month = new Date(year, month + 1, 1); renderPlanning(); });
+  document.querySelector("#today-month").addEventListener("click", () => { state.month = new Date(new Date().getFullYear(), new Date().getMonth(), 1); renderPlanning(); });
+  document.querySelectorAll(".day-cell.selectable").forEach(button => button.addEventListener("click", () => {
+    const key = button.dataset.date;
+    if (state.selectedDays.has(key)) state.selectedDays.delete(key); else state.selectedDays.add(key);
+    state.generated = false;
+    state.plan = {};
+    renderPlanning();
+  }));
+  document.querySelector("#new-dish-shortcut").addEventListener("click", () => openDishDialog());
+  document.querySelector("#clear-selection")?.addEventListener("click", () => { state.selectedDays.clear(); state.generated = false; state.plan = {}; renderPlanning(); });
+  document.querySelector("#generate-plan")?.addEventListener("click", () => {
+    state.generated = true;
+    state.activeDate = selectedDates[0];
+    state.activeMeal = "Lunch";
+    state.pickerTab = "suggested";
+    renderPlanning();
+  });
+  if (state.generated) bindPlanBuilder(selectedDates);
+}
+
+function renderUpcoming() {
+  const future = state.meals.filter(meal => meal.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
+  if (!future.length) {
+    return `<section class="panel"><div class="empty-state">No meals on the calendar yet. Pick a day above to start planning your week.</div></section>`;
+  }
+  const grouped = Object.groupBy ? Object.groupBy(future, meal => meal.date) : future.reduce((groups, meal) => ((groups[meal.date] ||= []).push(meal), groups), {});
+  return `<section class="panel"><div class="panel-title"><h3>Already on the calendar</h3><small>${future.length} planned meals</small></div><div class="meal-list">${Object.entries(grouped).map(([date, meals]) =>
+    `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => { const meal = meals.find(item => item.meal === type); return `<div class="meal-slot ${meal ? "filled" : ""}"><b>${type}</b>${meal ? `${originEmoji(meal.dishOrigin)} ${escapeHTML(meal.dishName)}` : "Not planned"}</div>`; }).join("")}</div>`
+  ).join("")}</div></section>`;
+}
+
+function renderPlanBuilder(selectedDates, currentMeals) {
+  const suggestions = makeSuggestions(selectedDates.length);
+  const recurrent = state.dishes.filter(dish => dish.dishRecurrence === "weekly");
+  let available = state.dishes;
+  if (state.pickerTab === "suggested") available = suggestions;
+  if (state.pickerTab === "recurrent") available = recurrent;
+  if (state.pickerTab === "custom") available = state.dishes.filter(dish => dish.dishName.toLowerCase().includes(state.pickerQuery.toLowerCase()));
+  const cards = available.map(dish => pickerCard(dish)).join("") || `<div class="empty-state">No dishes here yet. Add one to your library.</div>`;
+  return `<div class="planning-grid">
+    <section class="panel"><div class="panel-title"><h3>Your meal slots</h3><small>Tap a slot, then pick a dish</small></div>
+      <div class="meal-list">${currentMeals.map(({ date, meal, dish }) => `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => {
+        const key = `${date}/${type}`;
+        const chosen = state.plan[key];
+        const active = state.activeDate === date && state.activeMeal === type;
+        return `<div class="meal-slot ${chosen ? "filled" : ""} ${active ? "active-slot" : ""}" data-slot="${escapeHTML(key)}" tabindex="0"><b>${type}</b>${chosen ? `${originEmoji(chosen.dishOrigin)} ${escapeHTML(chosen.dishName)}` : "Choose a dish"}</div>`;
+      }).join("")}</div>`).join("")}</div>
+      <div class="save-row"><button class="button button-primary" id="save-plan" ${currentMeals.every(item => state.plan[`${item.date}/${item.meal}`]) ? "" : "disabled"}>Save plan <span>↗</span></button></div>
+    </section>
+    <section class="panel"><div class="panel-title"><h3>Find your dishes</h3><small>${suggestions.length} suggestions</small></div>
+      <div class="selection-guide">First select a lunch or dinner slot. You can also drag a dish into a slot.</div>
+      <div class="section-tabs"><button class="section-tab ${state.pickerTab === "suggested" ? "active" : ""}" data-tab="suggested">Suggested</button><button class="section-tab ${state.pickerTab === "recurrent" ? "active" : ""}" data-tab="recurrent">Recurrent</button><button class="section-tab ${state.pickerTab === "custom" ? "active" : ""}" data-tab="custom">Custom</button></div>
+      ${state.pickerTab === "custom" ? `<input class="search-input picker-search" id="picker-search" placeholder="Search your dishes…" value="${escapeHTML(state.pickerQuery)}">` : ""}
+      <div class="dish-picker" id="dish-picker">${cards}</div>
+    </section>
+  </div>`;
+}
+
+function pickerCard(dish) {
+  return `<button class="picker-card" draggable="true" data-dish-id="${dish.id}">
+    <span class="dish-emoji">${originEmoji(dish.dishOrigin)}</span>
+    <span class="picker-info"><strong>${escapeHTML(dish.dishName)}</strong><small>${escapeHTML(dish.dishOrigin)} · ${seasonEmoji(dish.dishSeasonality)} ${escapeHTML(dish.dishSeasonality)}</small></span>
+    <span class="picker-metrics">🥦 ${dish.dishHealthyScore} · € ${dish.dishPriceScore}</span>
+  </button>`;
+}
+
+function makeSuggestions(dayCount) {
+  const now = new Date();
+  const season = ["winter", "spring", "summer", "autumn"][Math.floor(((now.getMonth() + 1) % 12) / 3)];
+  const weekStart = date => {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    return dateKey(start);
+  };
+  const previousWeek = weekStart(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
+  const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const historyEligible = dish => {
+    const history = historyFor(dish).map(entry => parseDate(entry.date));
+    if (dish.dishRecurrence === "bi-weekly" && history.some(date => weekStart(date) === previousWeek)) return false;
+    if (dish.dishRecurrence === "monthly" && history.some(date =>
+      date.getFullYear() === previousMonth.getFullYear() && date.getMonth() === previousMonth.getMonth()
+    )) return false;
+    return true;
+  };
+  const temp = state.dishes.filter(dish =>
+    (dish.dishSeasonality === "all" || dish.dishSeasonality === season) &&
+    dish.dishRecurrence !== "weekly" && historyEligible(dish)
+  ).sort((a, b) => a.historyEntries - b.historyEntries);
+  const suggestions = [];
+  const used = new Set();
+  const take = (predicate, count) => {
+    for (const dish of temp) {
+      if (count <= 0) break;
+      if (!used.has(dish.id) && predicate(dish)) {
+        suggestions.push(dish);
+        used.add(dish.id);
+        count--;
+      }
+    }
+  };
+  const meals = dayCount * 2;
+  take(dish => dish.dishOrigin === "Homecooked" && dish.dishHealthyScore >= 3, Math.floor(meals * .6));
+  take(dish => dish.dishOrigin === "Processed" && dish.dishHealthyScore >= 3, Math.floor(meals * .25));
+  take(dish => dish.dishOrigin === "Takeout", Math.floor(meals * .15));
+  const available = temp.filter(dish => !used.has(dish.id));
+  for (const dish of [...available].sort(() => Math.random() - .5).slice(0, Math.floor(meals * .33))) {
+    suggestions.push(dish);
+    used.add(dish.id);
+  }
+  take(dish => dish.dishWeekend, 1);
+  for (const origin of ["Homecooked", "Processed", "Takeout"]) {
+    if (!suggestions.some(dish => dish.dishOrigin === origin && dish.dishHealthyScore < 3)) {
+      take(dish => dish.dishOrigin === origin && dish.dishHealthyScore < 3, 1);
+    }
+  }
+  for (const dish of temp) if (dish.dishLeftovers && used.has(dish.id)) suggestions.push(dish);
+  const favorites = state.dishes.filter(dish => dish.dishFavorite).sort((a, b) => a.historyEntries - b.historyEntries).slice(0, 2);
+  for (const favorite of favorites) if (!suggestions.some(dish => dish.id === favorite.id)) suggestions.push(favorite);
+  return suggestions;
+}
+
+function bindPlanBuilder(selectedDates) {
+  document.querySelectorAll(".meal-slot[data-slot]").forEach(slot => {
+    const activate = () => {
+      const [date, meal] = slot.dataset.slot.split("/");
+      state.activeDate = date; state.activeMeal = meal;
+      renderPlanning();
+    };
+    slot.addEventListener("click", activate);
+    slot.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") activate(); });
+    slot.addEventListener("dragover", event => { event.preventDefault(); slot.classList.add("active-slot"); });
+    slot.addEventListener("dragleave", () => slot.classList.remove("active-slot"));
+    slot.addEventListener("drop", event => { event.preventDefault(); assignDish(Number(event.dataTransfer.getData("dishId")), slot.dataset.slot); });
+  });
+  document.querySelectorAll(".picker-card").forEach(card => {
+    card.addEventListener("click", () => assignDish(Number(card.dataset.dishId), `${state.activeDate}/${state.activeMeal}`));
+    card.addEventListener("dragstart", event => event.dataTransfer.setData("dishId", card.dataset.dishId));
+  });
+  document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click", () => { state.pickerTab = button.dataset.tab; renderPlanning(); }));
+  document.querySelector("#picker-search")?.addEventListener("input", event => {
+    state.pickerQuery = event.target.value;
+    const position = event.target.selectionStart;
+    renderPlanning();
+    const search = document.querySelector("#picker-search");
+    search.focus(); search.setSelectionRange(position, position);
+  });
+  document.querySelector("#save-plan").addEventListener("click", savePlan);
+}
+
+function assignDish(id, slot) {
+  const dish = state.dishes.find(item => item.id === id);
+  if (!dish || !slot || slot.startsWith("undefined")) {
+    showToast("Choose a meal slot first.", true);
+    return;
+  }
+  state.plan[slot] = dish;
+  renderPlanning();
+}
+
+async function savePlan() {
+  const days = [...state.selectedDays];
+  const meals = days.flatMap(date => ["Lunch", "Dinner"].map(meal => {
+    const dish = state.plan[`${date}/${meal}`];
+    return { date, meal, dishId: dish?.id || 0 };
+  }));
+  try {
+    await api("/api/plan", { method: "POST", body: JSON.stringify({ days, meals }) });
+    await refreshData();
+    state.selectedDays.clear(); state.generated = false; state.plan = {};
+    showToast("Your meal plan is saved.");
+    renderPlanning();
+  } catch (error) {
+    showToast(error.message, true);
+  }
+}
+
+const filterOptions = [
+  ["Homecooked", "Homecooked"], ["Processed", "Processed"], ["Takeout", "Takeout"], ["Favorite", "favorite"],
+  ["Winter", "winter"], ["Spring", "spring"], ["Summer", "summer"], ["Autumn", "autumn"],
+  ["Vegetarian", "vegetarian"], ["Weekly", "weekly"], ["Bi-weekly", "bi-weekly"], ["Monthly", "monthly"], ["Leftovers", "leftovers"],
+];
+
+function renderLibrary() {
+  let dishes = state.dishes.filter(dish => {
+    const query = state.libraryQuery || "";
+    if (query && !`${dish.dishName} ${dish.dishDescription}`.toLowerCase().includes(query.toLowerCase())) return false;
+    return [...state.filters].every(filter => {
+      if (filter === "favorite") return dish.dishFavorite;
+      if (filter === "vegetarian") return dish.dishVege;
+      if (filter === "leftovers") return dish.dishLeftovers;
+      if (["weekly", "bi-weekly", "monthly"].includes(filter)) return dish.dishRecurrence === filter;
+      if (["Homecooked", "Processed", "Takeout"].includes(filter)) return dish.dishOrigin === filter;
+      return dish.dishSeasonality === filter;
+    });
+  });
+  if (state.sortBy === "healthy") dishes.sort((a, b) => b.dishHealthyScore - a.dishHealthyScore);
+  if (state.sortBy === "price") dishes.sort((a, b) => a.dishPriceScore - b.dishPriceScore);
+  if (state.sortBy === "history") dishes.sort((a, b) => b.historyEntries - a.historyEntries);
+  if (state.sortBy === "added") dishes.sort((a, b) => b.dishAddedTime.localeCompare(a.dishAddedTime));
+  const totalPages = Math.max(1, Math.ceil(dishes.length / 20));
+  state.page = Math.min(state.page, totalPages);
+  const pageDishes = dishes.slice((state.page - 1) * 20, state.page * 20);
+  root.innerHTML = `
+    <div class="page-heading"><div><p class="eyebrow">ALL YOUR GO-TO'S, IN ONE PLACE</p><h1>Dishes library</h1><p class="subtitle">A little collection of the meals you love and the ones you're curious about.</p></div><button class="button button-primary" id="add-dish">＋ Add a dish <span>↗</span></button></div>
+    <div class="library-toolbar"><input class="search-input" id="library-search" placeholder="⌕  Search a dish or ingredient…" value="${escapeHTML(state.libraryQuery || "")}"><select class="sort-select" id="dish-sort"><option value="added">Recently added</option><option value="healthy">Health score</option><option value="price">Price score</option><option value="history">Most planned</option></select></div>
+    <div class="filter-wrap">${filterOptions.map(([label, key]) => `<button class="filter-chip ${state.filters.has(key) ? "active" : ""}" data-filter="${key}">${label}</button>`).join("")}</div>
+    <div class="planner-toolbar"><div><h2>Your dishes <span style="color:#a0a99f;font-weight:500">(${dishes.length})</span></h2><p>Sorted by ${state.sortBy === "added" ? "recent addition" : state.sortBy === "healthy" ? "health score" : state.sortBy === "price" ? "price score" : "plan history"}.</p></div></div>
+    ${pageDishes.length ? `<div class="dish-grid">${pageDishes.map(dishCard).join("")}</div>` : `<section class="panel"><div class="empty-state">No dishes match those filters. Try changing your search or add a new dish.</div></section>`}
+    ${totalPages > 1 ? `<div class="pagination"><button id="page-prev" ${state.page <= 1 ? "disabled" : ""}>← Previous</button><span>Page ${state.page} of ${totalPages}</span><button id="page-next" ${state.page >= totalPages ? "disabled" : ""}>Next →</button></div>` : ""}
+  `;
+  document.querySelector("#dish-sort").value = state.sortBy;
+  document.querySelector("#dish-sort").addEventListener("change", event => { state.sortBy = event.target.value; state.page = 1; renderLibrary(); });
+  document.querySelector("#library-search").addEventListener("input", event => { state.libraryQuery = event.target.value; state.page = 1; renderLibrary(); const input = document.querySelector("#library-search"); input.focus(); input.setSelectionRange(event.target.selectionStart, event.target.selectionStart); });
+  document.querySelectorAll(".filter-chip").forEach(button => button.addEventListener("click", () => {
+    if (state.filters.has(button.dataset.filter)) state.filters.delete(button.dataset.filter); else state.filters.add(button.dataset.filter);
+    state.page = 1; renderLibrary();
+  }));
+  document.querySelector("#add-dish").addEventListener("click", () => openDishDialog());
+  document.querySelectorAll(".edit-dish").forEach(button => button.addEventListener("click", () => {
+    const dish = state.dishes.find(item => item.id === Number(button.dataset.id));
+    openDishDialog(dish);
+  }));
+  document.querySelector("#page-prev")?.addEventListener("click", () => { state.page--; renderLibrary(); });
+  document.querySelector("#page-next")?.addEventListener("click", () => { state.page++; renderLibrary(); });
+}
+
+function dishCard(dish) {
+  const tags = [
+    dish.dishSeasonality === "all" ? "🌲 All year" : `${seasonEmoji(dish.dishSeasonality)} ${dish.dishSeasonality}`,
+    dish.dishVege ? "🥬 Vegetarian" : "",
+    dish.dishLeftovers ? "Leftovers" : "",
+    dish.dishRecurrence ? dish.dishRecurrence : "",
+    dish.dishFavorite ? "★ Favorite" : "",
+  ].filter(Boolean);
+  return `<article class="dish-card"><div class="dish-card-head"><span class="dish-emoji">${originEmoji(dish.dishOrigin)}</span><div class="dish-card-title"><h3>${escapeHTML(dish.dishName)}</h3><p>${escapeHTML(dish.dishDescription || dish.dishOrigin)}</p></div><button class="edit-dish" data-id="${dish.id}" aria-label="Edit ${escapeHTML(dish.dishName)}">···</button></div>
+    <div class="dish-tags">${tags.map(tag => `<span class="tag">${escapeHTML(tag)}</span>`).join("")}</div>
+    <div class="dish-card-foot"><span>🥦 <b>${dish.dishHealthyScore}</b> &nbsp; · &nbsp; € <b>${dish.dishPriceScore}</b></span><span>${dish.historyEntries} planned</span></div></article>`;
+}
+
+function openDishDialog(dish = null) {
+  dishForm.reset();
+  dishForm.elements.id.value = dish?.id || "";
+  document.querySelector("#dish-dialog-title").textContent = dish ? "Edit this dish" : "Add a dish";
+  if (dish) {
+    for (const key of ["dishName", "dishDescription", "dishOrigin", "dishHealthyScore", "dishPriceScore", "dishSeasonality", "dishRecurrence"]) {
+      dishForm.elements[key].value = dish[key] ?? "";
+    }
+    dishForm.elements.dishVege.checked = dish.dishVege;
+    dishForm.elements.dishLeftovers.checked = dish.dishLeftovers;
+    dishForm.elements.dishFavorite.checked = dish.dishFavorite;
+    dishForm.elements.dishWeekend.checked = dish.dishWeekend;
+  }
+  dialog.showModal();
+  dishForm.elements.dishName.focus();
+}
+
+document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
+document.querySelector("#cancel-dialog").addEventListener("click", () => dialog.close());
+dishForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = new FormData(dishForm);
+  const id = form.get("id");
+  const dish = {
+    dishName: form.get("dishName"),
+    dishDescription: form.get("dishDescription"),
+    dishOrigin: form.get("dishOrigin"),
+    dishHealthyScore: Number(form.get("dishHealthyScore")),
+    dishPriceScore: Number(form.get("dishPriceScore")),
+    dishSeasonality: form.get("dishSeasonality"),
+    dishRecurrence: form.get("dishRecurrence"),
+    dishVege: form.has("dishVege"),
+    dishLeftovers: form.has("dishLeftovers"),
+    dishFavorite: form.has("dishFavorite"),
+    dishWeekend: form.has("dishWeekend"),
+  };
+  try {
+    await api(id ? `/api/dishes/${id}` : "/api/dishes", { method: id ? "PUT" : "POST", body: JSON.stringify(dish) });
+    await refreshData();
+    dialog.close();
+    showToast(id ? "Dish updated." : "Dish added to your library.");
+    render();
+  } catch (error) {
+    showToast(error.message, true);
+  }
+});
+
+async function renderStatistics() {
+  root.innerHTML = `<div class="empty-state">Gathering your meal history…</div>`;
+  try {
+    state.stats = await api("/api/stats");
+    const periods = [
+      ["week", "Last 7 days"],
+      ["month", "Last month"],
+      ["sixMonths", "Last 6 months"],
+      ["year", "Last year"],
+    ];
+    const monthly = state.stats.monthly;
+    const maxScore = Math.max(1, ...monthly.flatMap(item => [item.healthy, item.price]));
+    root.innerHTML = `<div class="page-heading"><div><p class="eyebrow">A LOOK BACK AT YOUR TABLE</p><h1>Your statistics</h1><p class="subtitle">Small steps add up. Here's how your meals are balancing out.</p></div></div>
+      <div class="stats-grid">${periods.map(([key, title]) => { const stat = state.stats.periods[key]; return `<article class="stat-card"><h3>${title}</h3><div class="stat-values"><span>🥦 Health points<b>${stat.healthy}</b></span><span>€ Price points<b class="price-value">${stat.price}</b></span></div><div class="score-foot">${stat.meals} meals planned</div></article>`; }).join("")}</div>
+      <section class="chart-panel"><h2>Your last six months</h2><p class="chart-subtitle">A monthly view of your planned-meal scores.</p><div class="chart">${monthly.map(item => `<div class="chart-month"><div class="bar" title="Health ${item.healthy}" style="height:${Math.max(3, item.healthy / maxScore * 100)}%"></div><div class="bar price-bar" title="Price ${item.price}" style="height:${Math.max(3, item.price / maxScore * 100)}%"></div><label>${new Intl.DateTimeFormat("en", { month: "short" }).format(parseDate(`${item.month}-01`))}</label></div>`).join("")}</div><div class="chart-legend"><span><i></i> 🥦 Health points</span><span><i class="price-key"></i> € Price points</span></div></section>`;
+  } catch (error) {
+    root.innerHTML = `<section class="panel"><div class="empty-state">${escapeHTML(error.message)}</div></section>`;
+  }
+}
+
+refreshData().then(render).catch(error => {
+  root.innerHTML = `<section class="panel"><div class="empty-state">We couldn't load your kitchen data: ${escapeHTML(error.message)}. Restart the app to try again.</div></section>`;
+});
