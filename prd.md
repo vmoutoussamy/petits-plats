@@ -56,20 +56,19 @@ used out of the box.
 
 #### Meals Scores
 
-The application will calculate the following "Meals Scores" as the sum of the "Dish Scores" for each
-day:
+The application should keep track of "Meals Scores" for each "Meals" in the database.
 
-- MealsHealthyScore,
-- MealsPriceScore,
+- MealsHealthyScore = sum of "Lunch" and "Dinner" dishHealthyScore" for a specific day
+- MealsPriceScore = sum of "Lunch" and "Dinner" dishPriceScore" for a specific day
 
 ## Suggested Dish
 
 A "Suggested Dish" is a "Dish" shown to the user during the planning phase in the planning screen.
 
-The number of "Suggested Dish" should be equal to the number of meals for the "planned dates"
-selected by the user + an addition 33%: 
+The number of "Suggested Dish" should be equal to two times the number of days selected by the user
++ an addition 33%: 
 
-- numberOfMeals = numberOfPlannedDates * 2
+- numberOfMeals = numberOfSelectedDays * 2
 - numberofSuggestedDish = numberOfMeals + integer(numberOfMeals * 0.33)
 
 An algorithm, called "algoDishSuggestions" will be used to select multiple "Suggested Dish" and
@@ -86,8 +85,9 @@ the month before the current month, remove them from "tempListDishes",
 - From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.6)" "Homecooked" "Dish"
 with a ""dishHealthyScore" >= "3"" save it in "suggestedDishList" then remove it from
 "tempListDishes". 
-- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.25)" "processed" Dish with
-a ""dishHealthyScore" >= "3"" save it in "suggestedDishList" then remove it from "tempListDishes". 
+- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.25)" "processed" Dish
+with a ""dishHealthyScore" >= "3"" save it in "suggestedDishList" then remove it from
+"tempListDishes". 
 - From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.15)" takeout Dish in
 "suggestedDishList" then remove it from "tempListDishes". 
 - Add "numberOfMeals * 0.33" randoms "Dish" from "tempListDishes" to "suggestedDishList" and remove
@@ -143,9 +143,9 @@ The application has three main screens:
 
 - **Planning**: Main screen of the application. 
   - The main section is a calendar and should be at the forefront showing the current month. Past
-    planned meals should always be visible without taking too much space. The user should be able to
+    "Planned Meals" should always be visible without taking too much space. The user should be able to
     browse past and future month and automatically go back to the current month via a "today"
-    button. The user can select the next non-planned days up to two weeks in advance. After selecting
+    button. The user can select the next non "Planned Date" up to two weeks in advance. After selecting
     at least one day, a new button shows up "Generate Plan".
       - Clicking the "Generate Plan" will show two new sections
         - Suggested: All "Suggested Dish" from "suggestedDishList" based on the "algoDishSuggestions",
@@ -154,7 +154,7 @@ The application has three main screens:
       The user should now drag and drop "Dish" from the Suggested or Recurrent section into one
       of the Lunch or Dinner bucket for a selected day.
       When all buckets for the selected days are filled, show a "Save Plan" button that will update
-      the calendar and the "dishPlanHistory" of all planned dishes accordingly.
+      the calendar and the "dishPlanHistory" of all "Planned Dish" accordingly.
   - The top right section side shows "MealsHealthyScore", "MealsPriceScore".  
 - **Dishes Library**: Where all dishes are listed and can be modified.
   - The main focus should be on a "Search bar". 
@@ -166,7 +166,7 @@ The application has three main screens:
   maximun of dishes shown per "page" is 20.
     - The list should be sortable by "dishHealthyScore", "dishPriceScore" and number of entries in
     "dishPlanHistory".
-- **Statistics**: Monitor previous planned meals.
+- **Statistics**: Monitor previous "Planned Meals".
   - Show "MealsHealthyScore" and "MealsPriceScore" for
     - Last week
     - Last month

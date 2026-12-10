@@ -7,6 +7,10 @@
         {
           "date": "2026-11-26",
           "meal": "Lunch"
+        },
+        {
+          "date": "2026-12-10",
+          "meal": "Lunch"
         }
       ],
       "dishOrigin": "takeout",
