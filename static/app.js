@@ -137,7 +137,7 @@ function renderPlanning() {
         <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Price points</span><div class="score-main"><span class="score-value">${priceScore}</span><span class="score-caption">all planned meals</span></div><div class="score-foot">Your meal budget at a glance</div></div>
       </aside>
     </div>
-    <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up in your kitchen"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : "Your planned meals are always here when you need them."}</p></div>
+    <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : "Your planned meals are always here when you need them."}</p></div>
       <div class="planner-tools">${selectedDates.length ? `<button class="button button-quiet" id="clear-selection">Clear</button><button class="button button-primary" id="generate-plan">${state.generated ? "Refresh suggestions" : "Generate plan"} <span>↗</span></button>` : ""}</div></div>
     ${plannerContent || renderUpcoming()}
   `;
@@ -441,7 +441,7 @@ async function renderStatistics() {
     ];
     const monthly = state.stats.monthly;
     const maxScore = Math.max(1, ...monthly.flatMap(item => [item.healthy, item.price]));
-    root.innerHTML = `<div class="page-heading"><div><p class="eyebrow">A LOOK BACK AT YOUR TABLE</p><h1>Your statistics</h1><p class="subtitle">Small steps add up. Here's how your meals are balancing out.</p></div></div>
+    root.innerHTML = `<div class="page-heading"><div><p class="eyebrow">A LOOK BACK AT YOUR MEALS</p><h1>Your statistics</h1><p class="subtitle">Small steps add up. Here's how your meals are balancing out.</p></div></div>
       <div class="stats-grid">${periods.map(([key, title]) => { const stat = state.stats.periods[key]; return `<article class="stat-card"><h3>${title}</h3><div class="stat-values"><span>🥦 Health points<b>${stat.healthy}</b></span><span>€ Price points<b class="price-value">${stat.price}</b></span></div><div class="score-foot">${stat.meals} meals planned</div></article>`; }).join("")}</div>
       <section class="chart-panel"><h2>Your last six months</h2><p class="chart-subtitle">A monthly view of your planned-meal scores.</p><div class="chart">${monthly.map(item => `<div class="chart-month"><div class="bar" title="Health ${item.healthy}" style="height:${Math.max(3, item.healthy / maxScore * 100)}%"></div><div class="bar price-bar" title="Price ${item.price}" style="height:${Math.max(3, item.price / maxScore * 100)}%"></div><label>${new Intl.DateTimeFormat("en", { month: "short" }).format(parseDate(`${item.month}-01`))}</label></div>`).join("")}</div><div class="chart-legend"><span><i></i> 🥦 Health points</span><span><i class="price-key"></i> € Price points</span></div></section>`;
   } catch (error) {
@@ -450,5 +450,5 @@ async function renderStatistics() {
 }
 
 refreshData().then(render).catch(error => {
-  root.innerHTML = `<section class="panel"><div class="empty-state">We couldn't load your kitchen data: ${escapeHTML(error.message)}. Restart the app to try again.</div></section>`;
+  root.innerHTML = `<section class="panel"><div class="empty-state">We couldn't load your data: ${escapeHTML(error.message)}. Restart the app to try again.</div></section>`;
 });
