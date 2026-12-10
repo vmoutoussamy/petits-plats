@@ -1,0 +1,667 @@
+package main
+
+import (
+	"database/sql"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	_ "github.com/mattn/go-sqlite3"
+)
+
+//go:embed static/* dishesHomecooked.json dishesProcessed.json dishesTakeout.json
+var assets embed.FS
+
+type Dish struct {
+	ID             int64  `json:"id"`
+	Name           string `json:"dishName"`
+	Description    string `json:"dishDescription"`
+	Origin         string `json:"dishOrigin"`
+	HealthyScore   int    `json:"dishHealthyScore"`
+	PriceScore     int    `json:"dishPriceScore"`
+	Seasonality    string `json:"dishSeasonality"`
+	Leftovers      bool   `json:"dishLeftovers"`
+	Vegetarian     bool   `json:"dishVege"`
+	Favorite       bool   `json:"dishFavorite"`
+	AddedTime      string `json:"dishAddedTime"`
+	Recurrence     string `json:"dishRecurrence"`
+	Weekend        bool   `json:"dishWeekend"`
+	HistoryEntries int    `json:"historyEntries"`
+}
+
+type meal struct {
+	Date     string `json:"date"`
+	Meal     string `json:"meal"`
+	DishID   int64  `json:"dishId"`
+	DishName string `json:"dishName"`
+	Origin   string `json:"dishOrigin"`
+	Healthy  int    `json:"dishHealthyScore"`
+	Price    int    `json:"dishPriceScore"`
+}
+
+type legacyDishFile struct {
+	Dishes []legacyDish `json:"dishes"`
+}
+
+type legacyDish struct {
+	Name        string       `json:"dishName"`
+	Description string       `json:"dishDescription"`
+	DateAdded   string       `json:"dateAdded"`
+	Occurrences []occurrence `json:"occurence"`
+	Origin      string       `json:"dishOrigin"`
+	Price       int          `json:"dishPrice"`
+	Healthiness int          `json:"dishHealthiness"`
+	Seasonality string       `json:"dishSeasonality"`
+	Leftovers   bool         `json:"dishLeftovers"`
+	Vegetarian  bool         `json:"dishVege"`
+	Favorite    bool         `json:"dishFavorite"`
+	Recurrence  string       `json:"recurrent"`
+	Weekend     bool         `json:"dishWeekend"`
+}
+
+type occurrence struct {
+	Date string `json:"date"`
+	Meal string `json:"meal"`
+}
+
+type server struct {
+	db *sql.DB
+}
+
+func main() {
+	dbPath := os.Getenv("PETITS_PLATS_DB")
+	if dbPath == "" {
+		dbPath = "petits-plats.db"
+	}
+	if dir := filepath.Dir(dbPath); dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			log.Fatal(err)
+		}
+	}
+	db, err := sql.Open("sqlite3", dbPath+"?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+
+	if err := initialize(db); err != nil {
+		log.Fatal(err)
+	}
+
+	app := &server{db: db}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/dishes", app.dishes)
+	mux.HandleFunc("/api/dishes/", app.dish)
+	mux.HandleFunc("/api/meals", app.meals)
+	mux.HandleFunc("/api/plan", app.savePlan)
+	mux.HandleFunc("/api/stats", app.stats)
+	staticFiles, err := fs.Sub(assets, "static")
+	if err != nil {
+		log.Fatal(err)
+	}
+	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticFiles))))
+	index, err := assets.ReadFile("static/index.html")
+	if err != nil {
+		log.Fatal(err)
+	}
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(index)
+	})
+
+	addr := os.Getenv("PETITS_PLATS_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	log.Printf("petits-plats listening at http://%s", addr)
+	log.Fatal(http.ListenAndServe(addr, withHeaders(mux)))
+}
+
+func initialize(db *sql.DB) error {
+	const schema = `
+CREATE TABLE IF NOT EXISTS dishes (
+	id INTEGER PRIMARY KEY,
+	dish_name TEXT NOT NULL CHECK(length(dish_name) BETWEEN 1 AND 80),
+	dish_description TEXT NOT NULL DEFAULT '' CHECK(length(dish_description) <= 280),
+	dish_origin TEXT NOT NULL CHECK(dish_origin IN ('Homecooked', 'Processed', 'Takeout')),
+	dish_healthy_score INTEGER NOT NULL CHECK(dish_healthy_score BETWEEN 1 AND 10),
+	dish_price_score INTEGER NOT NULL CHECK(dish_price_score BETWEEN 1 AND 10),
+	dish_seasonality TEXT NOT NULL,
+	dish_leftovers INTEGER NOT NULL DEFAULT 0,
+	dish_vege INTEGER NOT NULL DEFAULT 0,
+	dish_favorite INTEGER NOT NULL DEFAULT 0,
+	dish_added_time TEXT NOT NULL,
+	dish_recurrence TEXT NOT NULL DEFAULT '' CHECK(dish_recurrence IN ('', 'weekly', 'bi-weekly', 'monthly')),
+	dish_weekend INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS planned_meals (
+	id INTEGER PRIMARY KEY,
+	planned_date TEXT NOT NULL,
+	meal_type TEXT NOT NULL CHECK(meal_type IN ('Lunch', 'Dinner')),
+	dish_id INTEGER NOT NULL REFERENCES dishes(id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS planned_meals_date_idx ON planned_meals(planned_date);
+CREATE INDEX IF NOT EXISTS planned_meals_dish_idx ON planned_meals(dish_id);
+`
+	if _, err := db.Exec(schema); err != nil {
+		return fmt.Errorf("create database schema: %w", err)
+	}
+
+	var count int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM dishes`).Scan(&count); err != nil {
+		return fmt.Errorf("count dishes: %w", err)
+	}
+	if count != 0 {
+		return nil
+	}
+
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin seed import: %w", err)
+	}
+	defer tx.Rollback()
+
+	for _, file := range []string{"dishesHomecooked.json", "dishesProcessed.json", "dishesTakeout.json"} {
+		data, err := assets.ReadFile(file)
+		if err != nil {
+			return fmt.Errorf("read seed file %s: %w", file, err)
+		}
+		var legacy legacyDishFile
+		if err := json.Unmarshal(data, &legacy); err != nil {
+			return fmt.Errorf("decode seed file %s: %w", file, err)
+		}
+		for _, raw := range legacy.Dishes {
+			d := Dish{
+				Name:         strings.TrimSpace(raw.Name),
+				Description:  strings.TrimSpace(raw.Description),
+				Origin:       normalizeOrigin(raw.Origin),
+				HealthyScore: raw.Healthiness,
+				PriceScore:   raw.Price,
+				Seasonality:  normalizeSeasonality(raw.Seasonality),
+				Leftovers:    raw.Leftovers,
+				Vegetarian:   raw.Vegetarian,
+				Favorite:     raw.Favorite,
+				AddedTime:    raw.DateAdded,
+				Recurrence:   normalizeRecurrence(raw.Recurrence),
+				Weekend:      raw.Weekend,
+			}
+			if d.HealthyScore < 1 || d.HealthyScore > 10 {
+				d.HealthyScore = 5
+			}
+			if d.PriceScore < 1 || d.PriceScore > 10 {
+				d.PriceScore = 5
+			}
+			if _, err := validateDish(&d); err != nil {
+				return fmt.Errorf("invalid seeded dish %q in %s: %w", raw.Name, file, err)
+			}
+			result, err := tx.Exec(`INSERT INTO dishes
+				(dish_name, dish_description, dish_origin, dish_healthy_score, dish_price_score,
+				dish_seasonality, dish_leftovers, dish_vege, dish_favorite, dish_added_time,
+				dish_recurrence, dish_weekend)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				d.Name, d.Description, d.Origin, d.HealthyScore, d.PriceScore, d.Seasonality,
+				d.Leftovers, d.Vegetarian, d.Favorite, d.AddedTime, d.Recurrence, d.Weekend)
+			if err != nil {
+				return fmt.Errorf("insert seeded dish %q: %w", d.Name, err)
+			}
+			id, err := result.LastInsertId()
+			if err != nil {
+				return fmt.Errorf("get seeded dish id: %w", err)
+			}
+			for _, entry := range raw.Occurrences {
+				if _, err := time.Parse("2006-01-02", entry.Date); err != nil {
+					return fmt.Errorf("invalid history date %q for %q: %w", entry.Date, d.Name, err)
+				}
+				if entry.Meal != "Lunch" && entry.Meal != "Dinner" {
+					return fmt.Errorf("invalid history meal %q for %q", entry.Meal, d.Name)
+				}
+				if _, err := tx.Exec(`INSERT INTO planned_meals (planned_date, meal_type, dish_id) VALUES (?, ?, ?)`,
+					entry.Date, entry.Meal, id); err != nil {
+					return fmt.Errorf("import history for %q: %w", d.Name, err)
+				}
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit seed import: %w", err)
+	}
+	return nil
+}
+
+func normalizeOrigin(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "homecooked":
+		return "Homecooked"
+	case "processed":
+		return "Processed"
+	case "takeout":
+		return "Takeout"
+	default:
+		return strings.TrimSpace(value)
+	}
+}
+
+func normalizeRecurrence(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if value == "false" || value == "none" {
+		return ""
+	}
+	return value
+}
+
+func normalizeSeasonality(value string) string {
+	lower := strings.ToLower(strings.TrimSpace(value))
+	if lower == "all" {
+		return "all"
+	}
+	for _, season := range []string{"winter", "spring", "summer", "autumn"} {
+		if strings.Contains(lower, season) {
+			return season
+		}
+	}
+	return "all"
+}
+
+func validateDish(d *Dish) (int, error) {
+	d.Name = strings.TrimSpace(d.Name)
+	d.Description = strings.TrimSpace(d.Description)
+	d.Origin = normalizeOrigin(d.Origin)
+	d.Seasonality = normalizeSeasonality(d.Seasonality)
+	d.Recurrence = normalizeRecurrence(d.Recurrence)
+	if d.Name == "" || len([]rune(d.Name)) > 80 {
+		return http.StatusBadRequest, errors.New("dish name must be between 1 and 80 characters")
+	}
+	if len([]rune(d.Description)) > 280 {
+		return http.StatusBadRequest, errors.New("description must be 280 characters or fewer")
+	}
+	if d.Origin != "Homecooked" && d.Origin != "Processed" && d.Origin != "Takeout" {
+		return http.StatusBadRequest, errors.New("origin must be Homecooked, Processed, or Takeout")
+	}
+	if d.HealthyScore < 1 || d.HealthyScore > 10 || d.PriceScore < 1 || d.PriceScore > 10 {
+		return http.StatusBadRequest, errors.New("health and price scores must be between 1 and 10")
+	}
+	if d.Recurrence != "" && d.Recurrence != "weekly" && d.Recurrence != "bi-weekly" && d.Recurrence != "monthly" {
+		return http.StatusBadRequest, errors.New("recurrence must be weekly, bi-weekly, or monthly")
+	}
+	if d.AddedTime == "" {
+		d.AddedTime = time.Now().Format("2006-01-02")
+	}
+	if _, err := time.Parse("2006-01-02", d.AddedTime); err != nil {
+		return http.StatusBadRequest, errors.New("added date must use YYYY-MM-DD format")
+	}
+	return http.StatusOK, nil
+}
+
+func (s *server) dishes(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		rows, err := s.db.Query(`SELECT d.id, d.dish_name, d.dish_description, d.dish_origin,
+			d.dish_healthy_score, d.dish_price_score, d.dish_seasonality, d.dish_leftovers,
+			d.dish_vege, d.dish_favorite, d.dish_added_time, d.dish_recurrence, d.dish_weekend,
+			(SELECT COUNT(*) FROM planned_meals p WHERE p.dish_id = d.id)
+			FROM dishes d ORDER BY d.dish_added_time DESC, d.id DESC`)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "load dishes")
+			return
+		}
+		defer rows.Close()
+		result := make([]Dish, 0)
+		for rows.Next() {
+			var d Dish
+			if err := rows.Scan(&d.ID, &d.Name, &d.Description, &d.Origin, &d.HealthyScore,
+				&d.PriceScore, &d.Seasonality, &d.Leftovers, &d.Vegetarian, &d.Favorite,
+				&d.AddedTime, &d.Recurrence, &d.Weekend, &d.HistoryEntries); err != nil {
+				writeError(w, http.StatusInternalServerError, "read dishes")
+				return
+			}
+			result = append(result, d)
+		}
+		if err := rows.Err(); err != nil {
+			writeError(w, http.StatusInternalServerError, "read dishes")
+			return
+		}
+		writeJSON(w, http.StatusOK, result)
+	case http.MethodPost:
+		var d Dish
+		if !decodeJSON(w, r, &d) {
+			return
+		}
+		if status, err := validateDish(&d); err != nil {
+			writeError(w, status, err.Error())
+			return
+		}
+		result, err := s.db.Exec(`INSERT INTO dishes
+			(dish_name, dish_description, dish_origin, dish_healthy_score, dish_price_score,
+			dish_seasonality, dish_leftovers, dish_vege, dish_favorite, dish_added_time,
+			dish_recurrence, dish_weekend) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			d.Name, d.Description, d.Origin, d.HealthyScore, d.PriceScore, d.Seasonality,
+			d.Leftovers, d.Vegetarian, d.Favorite, d.AddedTime, d.Recurrence, d.Weekend)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "save dish")
+			return
+		}
+		d.ID, err = result.LastInsertId()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "save dish")
+			return
+		}
+		writeJSON(w, http.StatusCreated, d)
+	default:
+		methodNotAllowed(w)
+	}
+}
+
+func (s *server) dish(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, "/api/dishes/"), 10, 64)
+	if err != nil || id < 1 {
+		writeError(w, http.StatusBadRequest, "invalid dish id")
+		return
+	}
+	switch r.Method {
+	case http.MethodPut:
+		var d Dish
+		if !decodeJSON(w, r, &d) {
+			return
+		}
+		if status, err := validateDish(&d); err != nil {
+			writeError(w, status, err.Error())
+			return
+		}
+		result, err := s.db.Exec(`UPDATE dishes SET dish_name=?, dish_description=?, dish_origin=?,
+			dish_healthy_score=?, dish_price_score=?, dish_seasonality=?, dish_leftovers=?,
+			dish_vege=?, dish_favorite=?, dish_added_time=?, dish_recurrence=?, dish_weekend=?
+			WHERE id=?`, d.Name, d.Description, d.Origin, d.HealthyScore, d.PriceScore,
+			d.Seasonality, d.Leftovers, d.Vegetarian, d.Favorite, d.AddedTime, d.Recurrence,
+			d.Weekend, id)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "update dish")
+			return
+		}
+		changed, err := result.RowsAffected()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "update dish")
+			return
+		}
+		if changed == 0 {
+			writeError(w, http.StatusNotFound, "dish not found")
+			return
+		}
+		d.ID = id
+		writeJSON(w, http.StatusOK, d)
+	case http.MethodDelete:
+		result, err := s.db.Exec(`DELETE FROM dishes WHERE id=?`, id)
+		if err != nil {
+			writeError(w, http.StatusConflict, "dish is part of meal history and cannot be deleted")
+			return
+		}
+		changed, err := result.RowsAffected()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "delete dish")
+			return
+		}
+		if changed == 0 {
+			writeError(w, http.StatusNotFound, "dish not found")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		methodNotAllowed(w)
+	}
+}
+
+func (s *server) meals(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		methodNotAllowed(w)
+		return
+	}
+	query := `SELECT p.planned_date, p.meal_type, d.id, d.dish_name, d.dish_origin,
+		d.dish_healthy_score, d.dish_price_score
+		FROM planned_meals p JOIN dishes d ON d.id=p.dish_id`
+	args := []any{}
+	from, to := r.URL.Query().Get("from"), r.URL.Query().Get("to")
+	if from != "" {
+		if _, err := time.Parse("2006-01-02", from); err != nil {
+			writeError(w, http.StatusBadRequest, "from must use YYYY-MM-DD format")
+			return
+		}
+		query += ` WHERE p.planned_date >= ?`
+		args = append(args, from)
+		if to != "" {
+			if _, err := time.Parse("2006-01-02", to); err != nil {
+				writeError(w, http.StatusBadRequest, "to must use YYYY-MM-DD format")
+				return
+			}
+			query += ` AND p.planned_date <= ?`
+			args = append(args, to)
+		}
+	}
+	query += ` ORDER BY p.planned_date, p.meal_type, p.id`
+	rows, err := s.db.Query(query, args...)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "load meals")
+		return
+	}
+	defer rows.Close()
+	result := make([]meal, 0)
+	for rows.Next() {
+		var m meal
+		if err := rows.Scan(&m.Date, &m.Meal, &m.DishID, &m.DishName, &m.Origin, &m.Healthy, &m.Price); err != nil {
+			writeError(w, http.StatusInternalServerError, "read meals")
+			return
+		}
+		result = append(result, m)
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "read meals")
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+type planRequest struct {
+	Days  []string `json:"days"`
+	Meals []struct {
+		Date   string `json:"date"`
+		Meal   string `json:"meal"`
+		DishID int64  `json:"dishId"`
+	} `json:"meals"`
+}
+
+func (s *server) savePlan(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		methodNotAllowed(w)
+		return
+	}
+	var request planRequest
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+	if len(request.Days) == 0 || len(request.Days) > 15 {
+		writeError(w, http.StatusBadRequest, "select between 1 and 15 planning days")
+		return
+	}
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	lastAllowed := today.AddDate(0, 0, 14)
+	selected := make(map[string]bool, len(request.Days))
+	for _, date := range request.Days {
+		parsed, err := time.ParseInLocation("2006-01-02", date, time.Local)
+		if err != nil || parsed.Before(today) || parsed.After(lastAllowed) {
+			writeError(w, http.StatusBadRequest, "planning dates must be today through 14 days from today")
+			return
+		}
+		if selected[date] {
+			writeError(w, http.StatusBadRequest, "planning dates must be unique")
+			return
+		}
+		selected[date] = true
+	}
+	if len(request.Meals) != len(request.Days)*2 {
+		writeError(w, http.StatusBadRequest, "each selected day needs one lunch and one dinner")
+		return
+	}
+	seen := make(map[string]bool)
+	for _, item := range request.Meals {
+		key := item.Date + "/" + item.Meal
+		if !selected[item.Date] || (item.Meal != "Lunch" && item.Meal != "Dinner") || seen[key] || item.DishID < 1 {
+			writeError(w, http.StatusBadRequest, "plan contains an invalid or duplicate meal")
+			return
+		}
+		seen[key] = true
+	}
+	for date := range selected {
+		if !seen[date+"/Lunch"] || !seen[date+"/Dinner"] {
+			writeError(w, http.StatusBadRequest, "each selected day needs one lunch and one dinner")
+			return
+		}
+	}
+
+	tx, err := s.db.Begin()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "start plan save")
+		return
+	}
+	defer tx.Rollback()
+	for date := range selected {
+		var count int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM planned_meals WHERE planned_date=?`, date).Scan(&count); err != nil {
+			writeError(w, http.StatusInternalServerError, "check planned dates")
+			return
+		}
+		if count > 0 {
+			writeError(w, http.StatusConflict, "one of these dates already has planned meals")
+			return
+		}
+	}
+	for _, item := range request.Meals {
+		if _, err := tx.Exec(`INSERT INTO planned_meals (planned_date, meal_type, dish_id) VALUES (?, ?, ?)`,
+			item.Date, item.Meal, item.DishID); err != nil {
+			writeError(w, http.StatusBadRequest, "could not save plan: check that every dish exists")
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, "save plan")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"status": "saved"})
+}
+
+type periodStats struct {
+	Healthy int `json:"healthy"`
+	Price   int `json:"price"`
+	Meals   int `json:"meals"`
+}
+
+type statistics struct {
+	Periods map[string]periodStats `json:"periods"`
+	Monthly []struct {
+		Month   string `json:"month"`
+		Healthy int    `json:"healthy"`
+		Price   int    `json:"price"`
+	} `json:"monthly"`
+}
+
+func (s *server) stats(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		methodNotAllowed(w)
+		return
+	}
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	periodStarts := map[string]time.Time{
+		"week":      today.AddDate(0, 0, -6),
+		"month":     today.AddDate(0, -1, 0),
+		"sixMonths": today.AddDate(0, -6, 0),
+		"year":      today.AddDate(-1, 0, 0),
+	}
+	result := statistics{Periods: make(map[string]periodStats)}
+	for key, start := range periodStarts {
+		var stat periodStats
+		err := s.db.QueryRow(`SELECT COALESCE(SUM(d.dish_healthy_score),0),
+			COALESCE(SUM(d.dish_price_score),0), COUNT(*)
+			FROM planned_meals p JOIN dishes d ON d.id=p.dish_id
+			WHERE p.planned_date >= ? AND p.planned_date <= ?`,
+			start.Format("2006-01-02"), today.Format("2006-01-02")).Scan(&stat.Healthy, &stat.Price, &stat.Meals)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "load statistics")
+			return
+		}
+		result.Periods[key] = stat
+	}
+	for i := 5; i >= 0; i-- {
+		start := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, today.Location()).AddDate(0, -i, 0)
+		end := start.AddDate(0, 1, 0)
+		var stat periodStats
+		err := s.db.QueryRow(`SELECT COALESCE(SUM(d.dish_healthy_score),0),
+			COALESCE(SUM(d.dish_price_score),0), COUNT(*)
+			FROM planned_meals p JOIN dishes d ON d.id=p.dish_id
+			WHERE p.planned_date >= ? AND p.planned_date < ?`,
+			start.Format("2006-01-02"), end.Format("2006-01-02")).Scan(&stat.Healthy, &stat.Price, &stat.Meals)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "load monthly statistics")
+			return
+		}
+		result.Monthly = append(result.Monthly, struct {
+			Month   string `json:"month"`
+			Healthy int    `json:"healthy"`
+			Price   int    `json:"price"`
+		}{Month: start.Format("2006-01"), Healthy: stat.Healthy, Price: stat.Price})
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, destination any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(destination); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		return false
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		writeError(w, http.StatusBadRequest, "request body must contain one JSON value")
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		log.Printf("encode response: %v", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"error": message})
+}
+
+func methodNotAllowed(w http.ResponseWriter) {
+	w.Header().Set("Allow", "GET, POST, PUT, DELETE")
+	writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+}
+
+func withHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
