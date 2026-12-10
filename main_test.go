@@ -61,6 +61,23 @@ func TestInitializeSeedsDatabaseOnce(t *testing.T) {
 	if dishesAfterSecondInit != dishes {
 		t.Fatalf("second initialization changed dish count from %d to %d", dishes, dishesAfterSecondInit)
 	}
+
+	if _, err := db.Exec(`DELETE FROM planned_meals`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`DELETE FROM dishes`); err != nil {
+		t.Fatal(err)
+	}
+	if err := initialize(db); err != nil {
+		t.Fatal(err)
+	}
+	var dishesAfterResetAndInit int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM dishes`).Scan(&dishesAfterResetAndInit); err != nil {
+		t.Fatal(err)
+	}
+	if dishesAfterResetAndInit != 0 {
+		t.Fatalf("initialization re-seeded a database after it was already initialized: got %d dishes", dishesAfterResetAndInit)
+	}
 }
 
 func TestValidateDishRejectsOutOfRangeScores(t *testing.T) {

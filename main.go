@@ -14,13 +14,16 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
 
-//go:embed static/* dishesHomecooked.json dishesProcessed.json dishesTakeout.json
+//go:embed static/* init/dishesHomecooked.json init/dishesProcessed.json init/dishesTakeout.json
 var assets embed.FS
+
+var initializeMu sync.Mutex
 
 type Dish struct {
 	ID             int64  `json:"id"`
@@ -133,6 +136,9 @@ func main() {
 }
 
 func initialize(db *sql.DB) error {
+	initializeMu.Lock()
+	defer initializeMu.Unlock()
+
 	const schema = `
 CREATE TABLE IF NOT EXISTS dishes (
 	id INTEGER PRIMARY KEY,
@@ -157,17 +163,13 @@ CREATE TABLE IF NOT EXISTS planned_meals (
 );
 CREATE INDEX IF NOT EXISTS planned_meals_date_idx ON planned_meals(planned_date);
 CREATE INDEX IF NOT EXISTS planned_meals_dish_idx ON planned_meals(dish_id);
+CREATE TABLE IF NOT EXISTS app_metadata (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL
+);
 `
 	if _, err := db.Exec(schema); err != nil {
 		return fmt.Errorf("create database schema: %w", err)
-	}
-
-	var count int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM dishes`).Scan(&count); err != nil {
-		return fmt.Errorf("count dishes: %w", err)
-	}
-	if count != 0 {
-		return nil
 	}
 
 	tx, err := db.Begin()
@@ -176,7 +178,33 @@ CREATE INDEX IF NOT EXISTS planned_meals_dish_idx ON planned_meals(dish_id);
 	}
 	defer tx.Rollback()
 
-	for _, file := range []string{"dishesHomecooked.json", "dishesProcessed.json", "dishesTakeout.json"} {
+	var initialized string
+	err = tx.QueryRow(`SELECT value FROM app_metadata WHERE key = 'initialized'`).Scan(&initialized)
+	if err == nil {
+		if err := tx.Rollback(); err != nil {
+			return fmt.Errorf("rollback completed initialization: %w", err)
+		}
+		return nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("check initialization state: %w", err)
+	}
+
+	var count int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM dishes`).Scan(&count); err != nil {
+		return fmt.Errorf("count dishes: %w", err)
+	}
+	if count != 0 {
+		if _, err := tx.Exec(`INSERT INTO app_metadata (key, value) VALUES ('initialized', 'true')`); err != nil {
+			return fmt.Errorf("mark database initialized: %w", err)
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("commit initialization state: %w", err)
+		}
+		return nil
+	}
+
+	for _, file := range []string{"init/dishesHomecooked.json", "init/dishesProcessed.json", "init/dishesTakeout.json"} {
 		data, err := assets.ReadFile(file)
 		if err != nil {
 			return fmt.Errorf("read seed file %s: %w", file, err)
@@ -236,6 +264,9 @@ CREATE INDEX IF NOT EXISTS planned_meals_dish_idx ON planned_meals(dish_id);
 				}
 			}
 		}
+	}
+	if _, err := tx.Exec(`INSERT INTO app_metadata (key, value) VALUES ('initialized', 'true')`); err != nil {
+		return fmt.Errorf("mark database initialized: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit seed import: %w", err)
