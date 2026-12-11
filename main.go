@@ -594,17 +594,17 @@ func (s *server) savePlan(w http.ResponseWriter, r *http.Request) {
 }
 
 type periodStats struct {
-	Healthy int `json:"healthy"`
-	Price   int `json:"price"`
-	Meals   int `json:"meals"`
+	Healthy *int `json:"healthy"`
+	Price   *int `json:"price"`
+	Meals   int  `json:"meals"`
 }
 
 type statistics struct {
 	Periods map[string]periodStats `json:"periods"`
 	Monthly []struct {
 		Month   string `json:"month"`
-		Healthy int    `json:"healthy"`
-		Price   int    `json:"price"`
+		Healthy *int   `json:"healthy"`
+		Price   *int   `json:"price"`
 	} `json:"monthly"`
 }
 
@@ -624,14 +624,23 @@ func (s *server) stats(w http.ResponseWriter, r *http.Request) {
 	result := statistics{Periods: make(map[string]periodStats)}
 	for key, start := range periodStarts {
 		var stat periodStats
-		err := s.db.QueryRow(`SELECT COALESCE(SUM(d.dish_healthy_score),0),
-			COALESCE(SUM(d.dish_price_score),0), COUNT(*)
+		var healthy, price sql.NullInt64
+		err := s.db.QueryRow(`SELECT CAST(ROUND(AVG(d.dish_healthy_score)) AS INTEGER),
+			CAST(ROUND(AVG(d.dish_price_score)) AS INTEGER), COUNT(*)
 			FROM planned_meals p JOIN dishes d ON d.id=p.dish_id
 			WHERE p.planned_date >= ? AND p.planned_date <= ?`,
-			start.Format("2006-01-02"), today.Format("2006-01-02")).Scan(&stat.Healthy, &stat.Price, &stat.Meals)
+			start.Format("2006-01-02"), today.Format("2006-01-02")).Scan(&healthy, &price, &stat.Meals)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "load statistics")
 			return
+		}
+		if healthy.Valid {
+			score := int(healthy.Int64)
+			stat.Healthy = &score
+		}
+		if price.Valid {
+			score := int(price.Int64)
+			stat.Price = &score
 		}
 		result.Periods[key] = stat
 	}
@@ -639,19 +648,28 @@ func (s *server) stats(w http.ResponseWriter, r *http.Request) {
 		start := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, today.Location()).AddDate(0, -i, 0)
 		end := start.AddDate(0, 1, 0)
 		var stat periodStats
-		err := s.db.QueryRow(`SELECT COALESCE(SUM(d.dish_healthy_score),0),
-			COALESCE(SUM(d.dish_price_score),0), COUNT(*)
+		var healthy, price sql.NullInt64
+		err := s.db.QueryRow(`SELECT CAST(ROUND(AVG(d.dish_healthy_score)) AS INTEGER),
+			CAST(ROUND(AVG(d.dish_price_score)) AS INTEGER), COUNT(*)
 			FROM planned_meals p JOIN dishes d ON d.id=p.dish_id
 			WHERE p.planned_date >= ? AND p.planned_date < ?`,
-			start.Format("2006-01-02"), end.Format("2006-01-02")).Scan(&stat.Healthy, &stat.Price, &stat.Meals)
+			start.Format("2006-01-02"), end.Format("2006-01-02")).Scan(&healthy, &price, &stat.Meals)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "load monthly statistics")
 			return
 		}
+		if healthy.Valid {
+			score := int(healthy.Int64)
+			stat.Healthy = &score
+		}
+		if price.Valid {
+			score := int(price.Int64)
+			stat.Price = &score
+		}
 		result.Monthly = append(result.Monthly, struct {
 			Month   string `json:"month"`
-			Healthy int    `json:"healthy"`
-			Price   int    `json:"price"`
+			Healthy *int   `json:"healthy"`
+			Price   *int   `json:"price"`
 		}{Month: start.Format("2006-01"), Healthy: stat.Healthy, Price: stat.Price})
 	}
 	writeJSON(w, http.StatusOK, result)
