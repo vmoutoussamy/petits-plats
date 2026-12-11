@@ -58,8 +58,8 @@ used out of the box.
 
 The application should keep track of "Meals Scores" for each "Meals" in the database.
 
-- MealsHealthyScore = sum of "Lunch" and "Dinner" dishHealthyScore" for a specific day
-- MealsPriceScore = sum of "Lunch" and "Dinner" dishPriceScore" for a specific day
+- MealsHealthyScore = average dishHealthyScore of the meals planned for a day; the displayed score is the average across planned days
+- MealsPriceScore = average dishPriceScore of the meals planned for a day; the displayed score is the average across planned days
 
 ## Suggested Dish
 

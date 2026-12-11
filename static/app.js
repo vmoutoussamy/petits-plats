@@ -72,6 +72,19 @@ function historyFor(dish) {
   return state.meals.filter(meal => meal.dishId === dish.id);
 }
 
+function averageDailyScore(meals, scoreKey) {
+  const dailyScores = new Map();
+  for (const meal of meals) {
+    const day = dailyScores.get(meal.date) || { total: 0, count: 0 };
+    day.total += meal[scoreKey];
+    day.count++;
+    dailyScores.set(meal.date, day);
+  }
+  if (!dailyScores.size) return 0;
+  const average = [...dailyScores.values()].reduce((total, day) => total + day.total / day.count, 0) / dailyScores.size;
+  return Math.round(average * 10) / 10;
+}
+
 async function refreshData() {
   const [dishes, meals] = await Promise.all([api("/api/dishes"), api("/api/meals")]);
   state.dishes = dishes;
@@ -119,8 +132,8 @@ function renderPlanning() {
   const selectedDates = [...state.selectedDays].sort();
   const currentMeals = selectedDates.flatMap(date => ["Lunch", "Dinner"].map(meal => ({ date, meal, dish: state.plan[`${date}/${meal}`] || null })));
   const scoreMeals = state.meals.filter(meal => meal.date <= today);
-  const healthScore = scoreMeals.reduce((total, meal) => total + meal.dishHealthyScore, 0);
-  const priceScore = scoreMeals.reduce((total, meal) => total + meal.dishPriceScore, 0);
+  const healthScore = averageDailyScore(scoreMeals, "dishHealthyScore");
+  const priceScore = averageDailyScore(scoreMeals, "dishPriceScore");
   const plannerContent = state.generated ? renderPlanBuilder(selectedDates, currentMeals) : "";
 
   root.innerHTML = `
@@ -133,8 +146,8 @@ function renderPlanning() {
         <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
       </section>
       <aside class="score-stack">
-        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Health points</span><div class="score-main"><span class="score-value">${healthScore}</span><span class="score-caption">all planned meals</span></div><div class="score-foot">A little balance, day by day</div></div>
-        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Price points</span><div class="score-main"><span class="score-value">${priceScore}</span><span class="score-caption">all planned meals</span></div><div class="score-foot">Your meal budget at a glance</div></div>
+        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Health score</span><div class="score-main"><span class="score-value">${healthScore}</span><span class="score-caption">average per planned day</span></div><div class="score-foot">A little balance, day by day</div></div>
+        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Price score</span><div class="score-main"><span class="score-value">${priceScore}</span><span class="score-caption">average per planned day</span></div><div class="score-foot">Your meal budget at a glance</div></div>
       </aside>
     </div>
     <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : "Your planned meals are always here when you need them."}</p></div>
