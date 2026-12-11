@@ -359,8 +359,8 @@ function renderLibrary() {
   state.page = Math.min(state.page, totalPages);
   const pageDishes = dishes.slice((state.page - 1) * 20, state.page * 20);
   root.innerHTML = `
-    <div class="page-heading"><div><p class="eyebrow">ALL YOUR GO-TO'S, IN ONE PLACE</p><h1>Dishes library</h1><p class="subtitle">A little collection of the meals you love and the ones you're curious about.</p></div><button class="button button-primary" id="add-dish">＋ Add a dish <span>↗</span></button></div>
-    <div class="library-toolbar"><input class="search-input" id="library-search" placeholder="⌕  Search a dish or ingredient…" value="${escapeHTML(state.libraryQuery || "")}"><select class="sort-select" id="dish-sort"><option value="added">Recently added</option><option value="healthy">Health score</option><option value="price">Price score</option><option value="history">Most planned</option></select></div>
+    <div class="page-heading"><div><h1>Dishes library</h1></div><button class="button button-primary" id="add-dish">＋ Add a dish <span>↗</span></button></div>
+    <div class="library-toolbar"><input class="search-input" id="library-search" placeholder="⌕  Search a dish…" value="${escapeHTML(state.libraryQuery || "")}"><select class="sort-select" id="dish-sort"><option value="added">Recently added</option><option value="healthy">Health score</option><option value="price">Price score</option><option value="history">Most planned</option></select></div>
     <div class="filter-wrap">${filterOptions.map(([label, key]) => `<button class="filter-chip ${state.filters.has(key) ? "active" : ""}" data-filter="${key}">${label}</button>`).join("")}</div>
     <div class="planner-toolbar"><div><h2>Your dishes <span style="color:#a0a99f;font-weight:500">(${dishes.length})</span></h2><p>Sorted by ${state.sortBy === "added" ? "recent addition" : state.sortBy === "healthy" ? "health score" : state.sortBy === "price" ? "price score" : "plan history"}.</p></div></div>
     ${pageDishes.length ? `<div class="dish-grid">${pageDishes.map(dishCard).join("")}</div>` : `<section class="panel"><div class="empty-state">No dishes match those filters. Try changing your search or add a new dish.</div></section>`}
@@ -454,7 +454,7 @@ async function renderStatistics() {
     ];
     const monthly = state.stats.monthly;
     const formatScore = score => score === null ? "—" : score;
-    root.innerHTML = `<div class="page-heading"><div><p class="eyebrow">A LOOK BACK AT YOUR MEALS</p><h1>Your statistics</h1><p class="subtitle">Small steps add up. Here's how your meals are balancing out.</p></div></div>
+    root.innerHTML = `<div class="page-heading"><div><h1>Your statistics</h1></div></div>
       <div class="stats-grid">${periods.map(([key, title]) => { const stat = state.stats.periods[key]; return `<article class="stat-card"><h3>${title}</h3><div class="stat-values"><span>🥦 Health score<b>${formatScore(stat.healthy)}</b></span><span>€ Price score<b class="price-value">${formatScore(stat.price)}</b></span></div><div class="score-foot">${stat.meals} meals planned</div></article>`; }).join("")}</div>
       <section class="chart-panel"><h2>Your last six months</h2><p class="chart-subtitle">A monthly view of your planned-meal scores.</p><div class="chart">${monthly.map(item => `<div class="chart-month">${item.healthy === null ? "" : `<div class="bar" title="Health score ${formatScore(item.healthy)} / 10" style="height:${Math.max(3, item.healthy / 10 * 100)}%"></div>`}${item.price === null ? "" : `<div class="bar price-bar" title="Price score ${formatScore(item.price)} / 10" style="height:${Math.max(3, item.price / 10 * 100)}%"></div>`}<label>${new Intl.DateTimeFormat("en", { month: "short" }).format(parseDate(`${item.month}-01`))}</label></div>`).join("")}</div><div class="chart-legend"><span><i></i> 🥦 Health score</span><span><i class="price-key"></i> € Price score</span></div></section>`;
   } catch (error) {
