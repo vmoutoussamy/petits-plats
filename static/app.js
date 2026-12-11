@@ -183,7 +183,7 @@ function renderUpcoming() {
   }
   const grouped = Object.groupBy ? Object.groupBy(future, meal => meal.date) : future.reduce((groups, meal) => ((groups[meal.date] ||= []).push(meal), groups), {});
   return `<section class="panel"><div class="panel-title"><h3>Already on the calendar</h3><small>${future.length} planned meals</small></div><div class="meal-list">${Object.entries(grouped).map(([date, meals]) =>
-    `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => { const meal = meals.find(item => item.meal === type); return `<div class="meal-slot ${meal ? "filled" : ""}"><b>${type}</b>${meal ? `${originEmoji(meal.dishOrigin)} ${escapeHTML(meal.dishName)}` : "Not planned"}</div>`; }).join("")}</div>`
+    `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => { const meal = meals.find(item => item.meal === type); return `<div class="meal-slot ${meal ? "filled" : ""}"><b>${type}</b>${meal ? `<span class="inline-logo">${originEmoji(meal.dishOrigin)}</span> ${escapeHTML(meal.dishName)}` : "Not planned"}</div>`; }).join("")}</div>`
   ).join("")}</div></section>`;
 }
 
@@ -201,7 +201,7 @@ function renderPlanBuilder(selectedDates, currentMeals) {
         const key = `${date}/${type}`;
         const chosen = state.plan[key];
         const active = state.activeDate === date && state.activeMeal === type;
-        return `<div class="meal-slot ${chosen ? "filled" : ""} ${active ? "active-slot" : ""}" data-slot="${escapeHTML(key)}" tabindex="0"><b>${type}</b>${chosen ? `${originEmoji(chosen.dishOrigin)} ${escapeHTML(chosen.dishName)}` : "Choose a dish"}</div>`;
+        return `<div class="meal-slot ${chosen ? "filled" : ""} ${active ? "active-slot" : ""}" data-slot="${escapeHTML(key)}" tabindex="0"><b>${type}</b>${chosen ? `<span class="inline-logo">${originEmoji(chosen.dishOrigin)}</span> ${escapeHTML(chosen.dishName)}` : "Choose a dish"}</div>`;
       }).join("")}</div>`).join("")}</div>
       <div class="save-row"><button class="button button-primary" id="save-plan" ${currentMeals.every(item => state.plan[`${item.date}/${item.meal}`]) ? "" : "disabled"}>Save plan <span>↗</span></button></div>
     </section>
@@ -217,8 +217,8 @@ function renderPlanBuilder(selectedDates, currentMeals) {
 function pickerCard(dish) {
   return `<button class="picker-card" draggable="true" data-dish-id="${dish.id}">
     <span class="dish-emoji">${originEmoji(dish.dishOrigin)}</span>
-    <span class="picker-info"><strong>${escapeHTML(dish.dishName)}</strong><small>${escapeHTML(dish.dishOrigin)} · ${seasonEmoji(dish.dishSeasonality)} ${escapeHTML(dish.dishSeasonality)}</small></span>
-    <span class="picker-metrics">🥦 ${dish.dishHealthyScore} · € ${dish.dishPriceScore}</span>
+    <span class="picker-info"><strong>${escapeHTML(dish.dishName)}</strong><small>${escapeHTML(dish.dishOrigin)} · <span class="inline-logo">${seasonEmoji(dish.dishSeasonality)}</span> ${escapeHTML(dish.dishSeasonality)}</small></span>
+    <span class="picker-metrics"><span class="inline-logo">🥦</span> ${dish.dishHealthyScore} · <span class="inline-logo">€</span> ${dish.dishPriceScore}</span>
   </button>`;
 }
 
@@ -384,15 +384,15 @@ function renderLibrary() {
 
 function dishCard(dish) {
   const tags = [
-    dish.dishSeasonality === "all" ? "🌲 All year" : `${seasonEmoji(dish.dishSeasonality)} ${dish.dishSeasonality}`,
-    dish.dishVege ? "🥬 Vegetarian" : "",
-    dish.dishLeftovers ? "Leftovers" : "",
-    dish.dishRecurrence ? dish.dishRecurrence : "",
-    dish.dishFavorite ? "★ Favorite" : "",
+    { label: dish.dishSeasonality === "all" ? "All year" : dish.dishSeasonality, logo: seasonEmoji(dish.dishSeasonality) },
+    dish.dishVege ? { label: "Vegetarian", logo: "🥬" } : null,
+    dish.dishLeftovers ? { label: "Leftovers" } : null,
+    dish.dishRecurrence ? { label: dish.dishRecurrence } : null,
+    dish.dishFavorite ? { label: "★ Favorite" } : null,
   ].filter(Boolean);
   return `<article class="dish-card"><div class="dish-card-head"><span class="dish-emoji">${originEmoji(dish.dishOrigin)}</span><div class="dish-card-title"><h3>${escapeHTML(dish.dishName)}</h3><p>${escapeHTML(dish.dishDescription || dish.dishOrigin)}</p></div><button class="edit-dish" data-id="${dish.id}" aria-label="Edit ${escapeHTML(dish.dishName)}">···</button></div>
-    <div class="dish-tags">${tags.map(tag => `<span class="tag">${escapeHTML(tag)}</span>`).join("")}</div>
-    <div class="dish-card-foot"><span>🥦 <b>${dish.dishHealthyScore}</b> &nbsp; · &nbsp; € <b>${dish.dishPriceScore}</b></span><span>${dish.historyEntries} planned</span></div></article>`;
+    <div class="dish-tags">${tags.map(({ label, logo }) => `<span class="tag">${logo ? `<span class="inline-logo">${logo}</span> ` : ""}${escapeHTML(label)}</span>`).join("")}</div>
+    <div class="dish-card-foot"><span><span class="inline-logo">🥦</span> <b>${dish.dishHealthyScore}</b> &nbsp; · &nbsp; <span class="inline-logo">€</span> <b>${dish.dishPriceScore}</b></span><span>${dish.historyEntries} planned</span></div></article>`;
 }
 
 function openDishDialog(dish = null) {
@@ -408,12 +408,16 @@ function openDishDialog(dish = null) {
     dishForm.elements.dishFavorite.checked = dish.dishFavorite;
     dishForm.elements.dishWeekend.checked = dish.dishWeekend;
   }
+  document.querySelector("#season-logo").textContent = seasonEmoji(dishForm.elements.dishSeasonality.value);
   dialog.showModal();
   dishForm.elements.dishName.focus();
 }
 
 document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
 document.querySelector("#cancel-dialog").addEventListener("click", () => dialog.close());
+dishForm.elements.dishSeasonality.addEventListener("change", event => {
+  document.querySelector("#season-logo").textContent = seasonEmoji(event.target.value);
+});
 dishForm.addEventListener("submit", async event => {
   event.preventDefault();
   const form = new FormData(dishForm);
@@ -455,8 +459,8 @@ async function renderStatistics() {
     const monthly = state.stats.monthly;
     const formatScore = score => score === null ? "—" : score;
     root.innerHTML = `<div class="page-heading"><div><h1>Your statistics</h1></div></div>
-      <div class="stats-grid">${periods.map(([key, title]) => { const stat = state.stats.periods[key]; return `<article class="stat-card"><h3>${title}</h3><div class="stat-values"><span>🥦 Health score<b>${formatScore(stat.healthy)}</b></span><span>€ Price score<b class="price-value">${formatScore(stat.price)}</b></span></div><div class="score-foot">${stat.meals} meals planned</div></article>`; }).join("")}</div>
-      <section class="chart-panel"><h2>Your last six months</h2><p class="chart-subtitle">A monthly view of your planned-meal scores.</p><div class="chart">${monthly.map(item => `<div class="chart-month">${item.healthy === null ? "" : `<div class="bar" title="Health score ${formatScore(item.healthy)} / 10" style="height:${Math.max(3, item.healthy / 10 * 100)}%"></div>`}${item.price === null ? "" : `<div class="bar price-bar" title="Price score ${formatScore(item.price)} / 10" style="height:${Math.max(3, item.price / 10 * 100)}%"></div>`}<label>${new Intl.DateTimeFormat("en", { month: "short" }).format(parseDate(`${item.month}-01`))}</label></div>`).join("")}</div><div class="chart-legend"><span><i></i> 🥦 Health score</span><span><i class="price-key"></i> € Price score</span></div></section>`;
+      <div class="stats-grid">${periods.map(([key, title]) => { const stat = state.stats.periods[key]; return `<article class="stat-card"><h3>${title}</h3><div class="stat-values"><span><span class="inline-logo">🥦</span> Health score<b>${formatScore(stat.healthy)}</b></span><span><span class="inline-logo">€</span> Price score<b class="price-value">${formatScore(stat.price)}</b></span></div><div class="score-foot">${stat.meals} meals planned</div></article>`; }).join("")}</div>
+      <section class="chart-panel"><h2>Your last six months</h2><p class="chart-subtitle">A monthly view of your planned-meal scores.</p><div class="chart">${monthly.map(item => `<div class="chart-month">${item.healthy === null ? "" : `<div class="bar" title="Health score ${formatScore(item.healthy)} / 10" style="height:${Math.max(3, item.healthy / 10 * 100)}%"></div>`}${item.price === null ? "" : `<div class="bar price-bar" title="Price score ${formatScore(item.price)} / 10" style="height:${Math.max(3, item.price / 10 * 100)}%"></div>`}<label>${new Intl.DateTimeFormat("en", { month: "short" }).format(parseDate(`${item.month}-01`))}</label></div>`).join("")}</div><div class="chart-legend"><span><i></i> <span class="inline-logo">🥦</span> Health score</span><span><i class="price-key"></i> <span class="inline-logo">€</span> Price score</span></div></section>`;
   } catch (error) {
     root.innerHTML = `<section class="panel"><div class="empty-state">${escapeHTML(error.message)}</div></section>`;
   }

@@ -6,7 +6,7 @@ button{cursor:pointer}
 .app-shell{min-height:100vh}
 .sidebar{position:fixed;inset:0 auto 0 0;width:248px;padding:31px 20px 20px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#243b2b;font:800 21px Manrope,sans-serif;letter-spacing:-.7px;padding:0 10px}
-.brand-icon{width:37px;height:37px;border-radius:12px;background:#edf3e8;display:grid;place-items:center;font-size:21px}
+.brand-icon{width:37px;height:37px;border-radius:12px;background:#edf3e8;display:grid;place-items:center;font-size:31.5px}
 .side-label,.eyebrow{font-size:10px;font-weight:700;letter-spacing:1.55px;color:#99a198}
 .side-label{margin:53px 10px 14px}
 .main-nav{display:grid;gap:7px}
@@ -39,6 +39,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .button-primary span{margin-left:12px;color:#b9d1b3}
 .button-quiet{background:#f1f3ee;color:#667066}
 .button-soft{background:#edf3e9;color:var(--green)}
+.inline-logo{font-size:1.5em;line-height:1;vertical-align:middle}
 .planner-top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-bottom:20px}
 .calendar-card,.score-card,.panel,.stat-card,.chart-panel{background:var(--paper);border:1px solid #eaede6;border-radius:15px;box-shadow:var(--shadow)}
 .calendar-card{padding:21px 23px 15px}
@@ -65,7 +66,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .score-label{font-size:10px;color:#879187;font-weight:700;text-transform:uppercase;letter-spacing:1px}
 .score-main{display:flex;align-items:baseline;gap:8px;margin-top:12px}
 .score-value{font:700 31px Manrope,sans-serif;letter-spacing:-1px;color:#315d42}.score-caption{color:#a1a99f;font-size:11px}
-.score-icon{position:absolute;right:17px;top:16px;font-size:19px}
+.score-icon{position:absolute;right:17px;top:16px;font-size:28.5px}
 .score-card.price .score-value{color:#bb8654}
 .score-foot{font-size:10px;color:#a0a9a0;margin-top:7px}
 .planner-toolbar{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 11px}
@@ -87,7 +88,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .dish-picker{display:grid;gap:7px;max-height:380px;overflow:auto;padding-right:2px}
 .picker-card{border:1px solid #e8ece5;border-radius:9px;padding:10px 11px;background:white;text-align:left;display:flex;align-items:center;gap:9px;cursor:grab}
 .picker-card:hover{border-color:#b9cbb4;background:#fafcf8}.picker-card:active{cursor:grabbing}
-.dish-emoji{width:27px;height:27px;background:#f0f3ec;border-radius:8px;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.dish-emoji{width:40.5px;height:40.5px;background:#f0f3ec;border-radius:8px;display:grid;place-items:center;font-size:21px;flex-shrink:0}
 .picker-info{min-width:0;flex:1}.picker-info strong{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.picker-info small{display:block;font-size:9px;color:#9ba49a;margin-top:3px}
 .picker-metrics{font-size:9px;color:#8a9b87;white-space:nowrap}
 .section-tabs{display:flex;gap:5px;margin-bottom:12px;border-bottom:1px solid var(--line)}
@@ -104,14 +105,14 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .filter-chip:hover{border-color:#aabfa5}.filter-chip.active{background:#eaf1e5;border-color:#dbe8d5;color:#426b48}
 .dish-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
 .dish-card{background:white;border:1px solid #e9ece5;border-radius:12px;padding:14px;box-shadow:0 4px 14px rgba(39,53,40,.025)}
-.dish-card-head{display:flex;align-items:flex-start;gap:10px}.dish-card .dish-emoji{width:34px;height:34px}
+.dish-card-head{display:flex;align-items:flex-start;gap:10px}.dish-card .dish-emoji{width:51px;height:51px}
 .dish-card-title{min-width:0;flex:1}.dish-card-title h3{font-size:12px;margin:0 0 4px}.dish-card-title p{font-size:9px;color:#9ca49a;margin:0;line-height:1.4}
 .edit-dish{border:0;background:none;color:#9ca59c;font-size:16px;padding:2px 4px}.dish-tags{display:flex;gap:5px;flex-wrap:wrap;margin:11px 0}
 .tag{font-size:8px;color:#718071;background:#f4f6f1;padding:4px 6px;border-radius:5px}
 .dish-card-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f0f2ed;padding-top:10px;color:#8b958b;font-size:9px}
 .dish-card-foot b{color:#617e5e;font-weight:700}.pagination{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px;font-size:10px;color:#8f998e}.pagination button{border:1px solid var(--line);background:white;border-radius:7px;padding:7px 10px;color:#657165}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:17px}
-.stat-card{padding:18px}.stat-card h3{font-size:11px;color:#7f8a7f;margin:0 0 15px}.stat-values{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-values span{font-size:9px;color:#9ba49a}.stat-values b{display:block;font:700 20px Manrope,sans-serif;color:#365c40;margin-top:5px}.stat-values .price-value{color:#b88351}
+.stat-card{padding:18px}.stat-card h3{font-size:11px;color:#7f8a7f;margin:0 0 15px}.stat-values{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-values span{font-size:9px;color:#9ba49a}.stat-values .inline-logo{font-size:1.5em}.stat-values b{display:block;font:700 20px Manrope,sans-serif;color:#365c40;margin-top:5px}.stat-values .price-value{color:#b88351}
 .chart-panel{padding:21px}.chart-panel h2{font-size:15px;margin:0}.chart-subtitle{font-size:10px;color:#9aa29a;margin:6px 0 22px}
 .chart{height:220px;display:flex;align-items:flex-end;gap:12px;border-bottom:1px solid #e9ede6;padding:0 4px}
 .chart-month{display:flex;align-items:flex-end;justify-content:center;gap:4px;flex:1;height:100%;position:relative}
