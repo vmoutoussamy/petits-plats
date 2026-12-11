@@ -124,7 +124,7 @@ function renderPlanning() {
   const plannerContent = state.generated ? renderPlanBuilder(selectedDates, currentMeals) : "";
 
   root.innerHTML = `
-    <div class="page-heading"><div><p class="eyebrow">A LITTLE MORE IN BALANCE</p><h1>Plan your meals</h1><p class="subtitle">Make space for the meals that make your week.</p></div><button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button></div>
+    <div class="page-heading"><div><h1>Plan your meals</h1></div><button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button></div>
     <div class="planner-top">
       <section class="calendar-card">
         <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
