@@ -37,15 +37,15 @@
           <label>Kind
             <select name="dishOrigin"><option>Homecooked</option><option>Processed</option><option>Takeout</option></select>
           </label>
-          <label>Season
-            <select name="dishSeasonality"><option value="all">🌲 All year</option><option value="winter">❄️ Winter</option><option value="spring">🌸 Spring</option><option value="summer">☀️ Summer</option><option value="autumn">🍁 Autumn</option></select>
+          <label>Season <span class="inline-logo" id="season-logo">🌲</span>
+            <select name="dishSeasonality" id="dish-seasonality"><option value="all">All year</option><option value="winter">Winter</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option></select>
           </label>
-          <label>Health score <span class="field-hint">🥦 1–10</span><input type="number" name="dishHealthyScore" min="1" max="10" value="5" required></label>
-          <label>Price score <span class="field-hint">€ 1–10</span><input type="number" name="dishPriceScore" min="1" max="10" value="5" required></label>
+          <label>Health score <span class="field-hint"><span class="inline-logo">🥦</span> 1–10</span><input type="number" name="dishHealthyScore" min="1" max="10" value="5" required></label>
+          <label>Price score <span class="field-hint"><span class="inline-logo">€</span> 1–10</span><input type="number" name="dishPriceScore" min="1" max="10" value="5" required></label>
           <label>Repeat
             <select name="dishRecurrence"><option value="">Not recurrent</option><option value="weekly">Weekly</option><option value="bi-weekly">Every two weeks</option><option value="monthly">Monthly</option></select>
           </label>
-          <label class="checkbox-label"><input type="checkbox" name="dishVege"> Vegetarian 🥬</label>
+          <label class="checkbox-label"><input type="checkbox" name="dishVege"> Vegetarian <span class="inline-logo">🥬</span></label>
         </div>
         <div class="check-row">
           <label class="checkbox-label"><input type="checkbox" name="dishLeftovers"> Makes leftovers</label>
