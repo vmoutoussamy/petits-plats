@@ -24,7 +24,6 @@ const fmtDay = new Intl.DateTimeFormat("en", { weekday: "long", month: "short", 
 const fmtShort = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
 const fmtMonth = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 const today = dateKey(new Date());
-document.querySelector("#today-label").textContent = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric" }).format(new Date());
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -94,7 +93,6 @@ async function refreshData() {
 async function navigate(view) {
   state.view = view;
   document.querySelectorAll(".nav-link").forEach(button => button.classList.toggle("active", button.dataset.view === view));
-  document.querySelector("#page-crumb").textContent = ({ planning: "Meal planner", library: "Dishes library", statistics: "Your statistics" })[view];
   if (view === "statistics") state.stats = await api("/api/stats");
   render();
 }
