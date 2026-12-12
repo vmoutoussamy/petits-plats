@@ -150,7 +150,7 @@ function renderPlanning() {
         <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Price score</span><div class="score-main"><span class="score-value">${priceScore}</span><span class="score-caption">average per planned day</span></div><div class="score-foot">Your meal budget at a glance</div></div>
       </aside>
     </div>
-    <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : "Your planned meals are always here when you need them."}</p></div>
+    <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : ""}</p></div>
       <div class="planner-tools">${selectedDates.length ? `<button class="button button-quiet" id="clear-selection">Clear</button><button class="button button-primary" id="generate-plan">${state.generated ? "Refresh suggestions" : "Generate plan"} <span>↗</span></button>` : ""}</div></div>
     ${plannerContent || renderUpcoming()}
   `;
