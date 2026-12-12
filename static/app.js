@@ -197,7 +197,7 @@ function renderPlanBuilder(selectedDates, currentMeals) {
   const cards = available.map(dish => pickerCard(dish)).join("") || `<div class="empty-state">No dishes here yet. Add one to your library.</div>`;
   return `<div class="planning-grid">
     <section class="panel"><div class="panel-title"><h3>Your meal slots</h3><small>Tap a slot, then pick a dish</small></div>
-      <div class="meal-list">${currentMeals.map(({ date, meal, dish }) => `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => {
+      <div class="meal-list">${selectedDates.map(date => `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => {
         const key = `${date}/${type}`;
         const chosen = state.plan[key];
         const active = state.activeDate === date && state.activeMeal === type;
