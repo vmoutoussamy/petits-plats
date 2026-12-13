@@ -36,7 +36,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .button-primary span{margin-left:12px;color:#b9d1b3}
 .button-quiet{background:#f1f3ee;color:#667066}
 .button-soft{background:#edf3e9;color:var(--green)}
-.inline-logo{font-size:1.5em;line-height:1;vertical-align:middle}
+.inline-logo{font-size:1.75em;line-height:1;vertical-align:middle}
 .planner-top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-bottom:20px}
 .calendar-card,.score-card,.panel,.stat-card,.chart-panel{background:var(--paper);border:1px solid #eaede6;border-radius:15px;box-shadow:var(--shadow)}
 .calendar-card{padding:21px 23px 15px}
@@ -85,7 +85,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .dish-picker{display:grid;gap:7px;max-height:380px;overflow:auto;padding-right:2px}
 .picker-card{border:1px solid #e8ece5;border-radius:9px;padding:10px 11px;background:white;text-align:left;display:flex;align-items:center;gap:9px;cursor:grab}
 .picker-card:hover{border-color:#b9cbb4;background:#fafcf8}.picker-card:active{cursor:grabbing}
-.dish-emoji{width:40.5px;height:40.5px;background:#f0f3ec;border-radius:8px;display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.dish-emoji{width:40.5px;height:40.5px;background:#f0f3ec;border-radius:8px;display:grid;place-items:center;font-size:35px;flex-shrink:0}
 .picker-info{min-width:0;flex:1}.picker-info strong{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.picker-info small{display:block;font-size:9px;color:#9ba49a;margin-top:3px}
 .picker-metrics{font-size:9px;color:#8a9b87;white-space:nowrap}
 .section-tabs{display:flex;gap:5px;margin-bottom:12px;border-bottom:1px solid var(--line)}

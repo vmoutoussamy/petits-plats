@@ -144,8 +144,8 @@ function renderPlanning() {
         <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
       </section>
       <aside class="score-stack">
-        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Health score</span><div class="score-main"><span class="score-value">${healthScore}</span><span class="score-caption">average per planned day</span></div><div class="score-foot">A little balance, day by day</div></div>
-        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Price score</span><div class="score-main"><span class="score-value">${priceScore}</span><span class="score-caption">average per planned day</span></div><div class="score-foot">Your meal budget at a glance</div></div>
+        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Average Health score</span><div class="score-main"><span class="score-value">${healthScore}</span></div></div>
+        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">AveragePrice score</span><div class="score-main"><span class="score-value">${priceScore}</span></div></div>
       </aside>
     </div>
     <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : ""}</p></div>
