@@ -57,7 +57,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .meal-chip.dinner{color:#93704d;background:#f7f0e5}
 .day-cell.empty{pointer-events:none}
 .calendar-legend{display:flex;align-items:center;gap:16px;margin-top:13px;color:#9aa29a;font-size:10px}.legend-dot{width:7px;height:7px;background:#a7c496;border-radius:50%;display:inline-block;margin-right:5px}
-.score-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:32px;padding:10px 16px;margin-bottom:22px;background:var(--paper);border:1px solid #eaede6;border-radius:0 0 12px 12px;box-shadow:var(--shadow)}
+.score-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:32px;padding:10px 16px;background:var(--paper);border-bottom:1px solid #eaede6;box-shadow:var(--shadow)}
 .score-bar-item{display:flex;align-items:center;gap:7px;font:700 18px Manrope,sans-serif;color:var(--green)}
 .score-bar-item span{font-size:23px;line-height:1}
 .score-bar-item.price{color:#bb8654}
@@ -105,6 +105,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .dish-card-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f0f2ed;padding-top:10px;color:#8b958b;font-size:9px}
 .dish-card-foot b{color:#617e5e;font-weight:700}.pagination{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px;font-size:10px;color:#8f998e}.pagination button{border:1px solid var(--line);background:white;border-radius:7px;padding:7px 10px;color:#657165}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:17px}
+.all-time-scores{margin-bottom:17px}.all-time-scores h2{font-size:15px;margin-bottom:8px}.all-time-scores .subtitle{margin:0 0 18px}
 .stat-card{padding:18px}.stat-card h3{font-size:11px;color:#7f8a7f;margin:0 0 15px}.stat-values{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-values span{font-size:9px;color:#9ba49a}.stat-values .inline-logo{font-size:1.5em}.stat-values b{display:block;font:700 20px Manrope,sans-serif;color:#365c40;margin-top:5px}.stat-values .price-value{color:#b88351}
 .chart-panel{padding:21px}.chart-panel h2{font-size:15px;margin:0}.chart-subtitle{font-size:10px;color:#9aa29a;margin:6px 0 22px}
 .chart{height:220px;display:flex;align-items:flex-end;gap:12px;border-bottom:1px solid #e9ede6;padding:0 4px}

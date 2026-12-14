@@ -1,0 +1,78 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { test } = require("node:test");
+const vm = require("node:vm");
+
+function loadApp() {
+  const elements = new Map();
+  const context = vm.createContext({
+    document: {
+      querySelector(selector) {
+        if (!elements.has(selector)) {
+          elements.set(selector, { innerHTML: "", addEventListener() {}, classList: { toggle() {} } });
+        }
+        return elements.get(selector);
+      },
+      querySelectorAll: () => [],
+    },
+    fetch: () => new Promise(() => {}),
+  });
+  vm.runInContext(readFileSync(`${__dirname}/static/app.js`, "utf8") + `
+    globalThis.app = { state, allTimeScores, renderPlanning, renderStatistics, today };
+  `, context);
+  return { context, app: context.app, elements };
+}
+
+function history(today) {
+  return [
+    { date: "2000-01-01", dishId: 1, dishHealthyScore: 10, dishPriceScore: 1 },
+    { date: today, dishId: 2, dishHealthyScore: 2, dishPriceScore: 8 },
+    { date: today, dishId: 2, dishHealthyScore: 2, dishPriceScore: 8 },
+    { date: "9999-12-31", dishId: 1, dishHealthyScore: 10, dishPriceScore: 1 },
+  ];
+}
+
+test("all-time averages count every saved occurrence equally and exclude future meals and drafts", () => {
+  const { app } = loadApp();
+  app.state.meals = history(app.today);
+  app.state.plan = { draft: { dishHealthyScore: 10, dishPriceScore: 1 } };
+  const scores = app.allTimeScores();
+  assert.equal(scores.healthy, 4.7);
+  assert.equal(scores.price, 5.7);
+  assert.equal(scores.meals, 3);
+});
+
+test("no historical meals produce absent scores, not zero", () => {
+  const { app } = loadApp();
+  for (const meals of [[], history(app.today).slice(-1)]) {
+    app.state.meals = meals;
+    const scores = app.allTimeScores();
+    assert.equal(scores.healthy, null);
+    assert.equal(scores.price, null);
+    assert.equal(scores.meals, 0);
+    app.renderPlanning();
+  }
+});
+
+test("planner top bar and dedicated statistics section display the same history averages", async () => {
+  const { context, app, elements } = loadApp();
+  app.state.meals = history(app.today);
+  app.renderPlanning();
+  const bar = elements.get("#score-bar").innerHTML;
+  assert.match(bar, /Average health score: 4\.7/);
+  assert.match(bar, /Average price score: 5\.7/);
+  assert.doesNotMatch(elements.get("#view-root").innerHTML, /class="score-bar"/);
+
+  const period = { healthy: null, price: null, meals: 0 };
+  context.fetch = async () => ({
+    ok: true,
+    json: async () => ({ monthly: [], periods: { week: period, month: period, sixMonths: period, year: period } }),
+  });
+  await app.renderStatistics();
+  const section = elements.get("#view-root").innerHTML.match(/<section class="panel all-time-scores"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.match(section, /All-time average scores/);
+  assert.match(section, /Health score<b>4\.7<\/b>/);
+  assert.match(section, /Price score<b class="price-value">5\.7<\/b>/);
+  assert.match(section, /3 meals planned/);
+});

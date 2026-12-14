@@ -73,17 +73,16 @@ function historyFor(dish) {
   return state.meals.filter(meal => meal.dishId === dish.id);
 }
 
-function averageDailyScore(meals, scoreKey) {
-  const dailyScores = new Map();
-  for (const meal of meals) {
-    const day = dailyScores.get(meal.date) || { total: 0, count: 0 };
-    day.total += meal[scoreKey];
-    day.count++;
-    dailyScores.set(meal.date, day);
-  }
-  if (!dailyScores.size) return 0;
-  const average = [...dailyScores.values()].reduce((total, day) => total + day.total / day.count, 0) / dailyScores.size;
-  return Math.round(average * 10) / 10;
+function allTimeScores() {
+  const meals = state.meals.filter(meal => meal.date <= dateKey(new Date()));
+  const average = key => meals.length
+    ? Math.round(meals.reduce((total, meal) => total + meal[key], 0) / meals.length * 10) / 10
+    : null;
+  return { healthy: average("dishHealthyScore"), price: average("dishPriceScore"), meals: meals.length };
+}
+
+function formatScore(score) {
+  return score === null ? "—" : score;
 }
 
 async function refreshData() {
@@ -106,6 +105,7 @@ async function navigate(view) {
 document.querySelectorAll(".nav-link").forEach(button => button.addEventListener("click", () => navigate(button.dataset.view).catch(error => showToast(error.message, true))));
 
 function render() {
+  document.querySelector("#score-bar").classList.toggle("hidden", state.view !== "planning");
   if (state.view === "planning") renderPlanning();
   if (state.view === "library") renderLibrary();
   if (state.view === "statistics") renderStatistics();
@@ -136,16 +136,14 @@ function renderPlanning() {
   while (cells.length % 7) cells.push(`<div class="day-cell empty"></div>`);
   const selectedDates = [...state.selectedDays].sort();
   const currentMeals = selectedDates.flatMap(date => ["Lunch", "Dinner"].map(meal => ({ date, meal, dish: state.plan[`${date}/${meal}`] || null })));
-  const scoreMeals = state.meals.filter(meal => meal.date <= today);
-  const healthScore = averageDailyScore(scoreMeals, "dishHealthyScore");
-  const priceScore = averageDailyScore(scoreMeals, "dishPriceScore");
+  const scores = allTimeScores();
   const plannerContent = state.generated ? renderPlanBuilder(selectedDates, currentMeals) : "";
 
+  document.querySelector("#score-bar").innerHTML = `
+    <span class="score-bar-item" aria-label="Average health score: ${formatScore(scores.healthy)}"><span aria-hidden="true">🥦</span> ${formatScore(scores.healthy)}</span>
+    <span class="score-bar-item price" aria-label="Average price score: ${formatScore(scores.price)}"><span aria-hidden="true">€</span> ${formatScore(scores.price)}</span>
+  `;
   root.innerHTML = `
-    <aside class="score-bar" aria-label="Average scores">
-      <span class="score-bar-item" aria-label="Average health score: ${healthScore}"><span aria-hidden="true">🥦</span> ${healthScore}</span>
-      <span class="score-bar-item price" aria-label="Average price score: ${priceScore}"><span aria-hidden="true">€</span> ${priceScore}</span>
-    </aside>
     <div class="page-heading"><div><h1>Plan your meals</h1></div><button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button></div>
     <section class="calendar-card">
       <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
@@ -457,8 +455,14 @@ async function renderStatistics() {
       ["year", "Last year"],
     ];
     const monthly = state.stats.monthly;
-    const formatScore = score => score === null ? "—" : score;
+    const scores = allTimeScores();
     root.innerHTML = `<div class="page-heading"><div><h1>Your statistics</h1></div></div>
+      <section class="panel all-time-scores" aria-labelledby="all-time-scores-title">
+        <h2 id="all-time-scores-title">All-time average scores</h2>
+        <p class="subtitle">Every saved meal through today, with each planned dish counted equally. Future plans are excluded.</p>
+        <div class="stat-values"><span><span class="inline-logo">🥦</span> Health score<b>${formatScore(scores.healthy)}</b></span><span><span class="inline-logo">€</span> Price score<b class="price-value">${formatScore(scores.price)}</b></span></div>
+        <div class="score-foot">${scores.meals} meals planned · Same averages as the planner's top bar</div>
+      </section>
       <div class="stats-grid">${periods.map(([key, title]) => { const stat = state.stats.periods[key]; return `<article class="stat-card"><h3>${title}</h3><div class="stat-values"><span><span class="inline-logo">🥦</span> Health score<b>${formatScore(stat.healthy)}</b></span><span><span class="inline-logo">€</span> Price score<b class="price-value">${formatScore(stat.price)}</b></span></div><div class="score-foot">${stat.meals} meals planned</div></article>`; }).join("")}</div>
       <section class="chart-panel"><h2>Your last six months</h2><p class="chart-subtitle">A monthly view of your planned-meal scores.</p><div class="chart">${monthly.map(item => `<div class="chart-month">${item.healthy === null ? "" : `<div class="bar" title="Health score ${formatScore(item.healthy)} / 10" style="height:${Math.max(3, item.healthy / 10 * 100)}%"></div>`}${item.price === null ? "" : `<div class="bar price-bar" title="Price score ${formatScore(item.price)} / 10" style="height:${Math.max(3, item.price / 10 * 100)}%"></div>`}<label>${new Intl.DateTimeFormat("en", { month: "short" }).format(parseDate(`${item.month}-01`))}</label></div>`).join("")}</div><div class="chart-legend"><span><i></i> <span class="inline-logo">🥦</span> Health score</span><span><i class="price-key"></i> <span class="inline-logo">€</span> Price score</span></div></section>`;
   } catch (error) {
