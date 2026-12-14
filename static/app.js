@@ -142,19 +142,17 @@ function renderPlanning() {
   const plannerContent = state.generated ? renderPlanBuilder(selectedDates, currentMeals) : "";
 
   root.innerHTML = `
+    <aside class="score-bar" aria-label="Average scores">
+      <span class="score-bar-item" aria-label="Average health score: ${healthScore}"><span aria-hidden="true">🥦</span> ${healthScore}</span>
+      <span class="score-bar-item price" aria-label="Average price score: ${priceScore}"><span aria-hidden="true">€</span> ${priceScore}</span>
+    </aside>
     <div class="page-heading"><div><h1>Plan your meals</h1></div><button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button></div>
-    <div class="planner-top">
-      <section class="calendar-card">
-        <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
-        <div class="weekday-row">${["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map(day => `<span>${day}</span>`).join("")}</div>
-        <div class="calendar-grid">${cells.join("")}</div>
-        <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
-      </section>
-      <aside class="score-stack">
-        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Average Health score</span><div class="score-main"><span class="score-value">${healthScore}</span></div><div class="score-foot">Goal: ${state.configuration?.healthyTarget ?? 5} / 10</div></div>
-        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Average Price score</span><div class="score-main"><span class="score-value">${priceScore}</span></div><div class="score-foot">Goal: ${state.configuration?.priceTarget ?? 5} / 10</div></div>
-      </aside>
-    </div>
+    <section class="calendar-card">
+      <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
+      <div class="weekday-row">${["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map(day => `<span>${day}</span>`).join("")}</div>
+      <div class="calendar-grid">${cells.join("")}</div>
+      <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
+    </section>
     <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : ""}</p></div>
       <div class="planner-tools">${selectedDates.length ? `<button class="button button-quiet" id="clear-selection">Clear</button><button class="button button-primary" id="generate-plan">${state.generated ? "Refresh suggestions" : "Generate plan"} <span>↗</span></button>` : ""}</div></div>
     ${plannerContent || renderUpcoming()}
