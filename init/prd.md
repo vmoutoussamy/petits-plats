@@ -123,7 +123,10 @@ Logos used in the User Interface:
 - Budget and Price: €
 - Healthiness: 🥦
 - Configuration: ⚙️
-- Logs: 📝
+- Statistics: 📊
+- Library: 📚
+- Planning: 🗓️
+
 
 Dishes logos:
 
