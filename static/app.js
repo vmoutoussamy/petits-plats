@@ -14,6 +14,8 @@ const state = {
   page: 1,
   sortBy: "added",
   stats: null,
+  configuration: null,
+  logs: [],
 };
 
 const root = document.querySelector("#view-root");
@@ -85,15 +87,19 @@ function averageDailyScore(meals, scoreKey) {
 }
 
 async function refreshData() {
-  const [dishes, meals] = await Promise.all([api("/api/dishes"), api("/api/meals")]);
+  const [dishes, meals, configuration] = await Promise.all([api("/api/dishes"), api("/api/meals"), api("/api/config")]);
   state.dishes = dishes;
   state.meals = meals;
+  state.configuration = configuration;
 }
 
 async function navigate(view) {
   state.view = view;
   document.querySelectorAll(".nav-link").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "statistics") state.stats = await api("/api/stats");
+  if (view === "configuration") {
+    [state.configuration, state.logs] = await Promise.all([api("/api/config"), api("/api/logs")]);
+  }
   render();
 }
 
@@ -103,6 +109,7 @@ function render() {
   if (state.view === "planning") renderPlanning();
   if (state.view === "library") renderLibrary();
   if (state.view === "statistics") renderStatistics();
+  if (state.view === "configuration") renderConfiguration();
 }
 
 function renderPlanning() {
@@ -144,8 +151,8 @@ function renderPlanning() {
         <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
       </section>
       <aside class="score-stack">
-        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Average Health score</span><div class="score-main"><span class="score-value">${healthScore}</span></div></div>
-        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">AveragePrice score</span><div class="score-main"><span class="score-value">${priceScore}</span></div></div>
+        <div class="score-card"><span class="score-icon">🥦</span><span class="score-label">Average Health score</span><div class="score-main"><span class="score-value">${healthScore}</span></div><div class="score-foot">Goal: ${state.configuration?.healthyTarget ?? 5} / 10</div></div>
+        <div class="score-card price"><span class="score-icon">€</span><span class="score-label">Average Price score</span><div class="score-main"><span class="score-value">${priceScore}</span></div><div class="score-foot">Goal: ${state.configuration?.priceTarget ?? 5} / 10</div></div>
       </aside>
     </div>
     <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : ""}</p></div>
@@ -255,9 +262,10 @@ function makeSuggestions(dayCount) {
     }
   };
   const meals = dayCount * 2;
-  take(dish => dish.dishOrigin === "Homecooked" && dish.dishHealthyScore >= 3, Math.floor(meals * .6));
-  take(dish => dish.dishOrigin === "Processed" && dish.dishHealthyScore >= 3, Math.floor(meals * .25));
-  take(dish => dish.dishOrigin === "Takeout", Math.floor(meals * .15));
+  const mix = state.configuration || { homecookedPercent: 60, processedPercent: 25, takeoutPercent: 15 };
+  take(dish => dish.dishOrigin === "Homecooked" && dish.dishHealthyScore >= 3, Math.floor(meals * mix.homecookedPercent / 100));
+  take(dish => dish.dishOrigin === "Processed" && dish.dishHealthyScore >= 3, Math.floor(meals * mix.processedPercent / 100));
+  take(dish => dish.dishOrigin === "Takeout", Math.floor(meals * mix.takeoutPercent / 100));
   const available = temp.filter(dish => !used.has(dish.id));
   for (const dish of [...available].sort(() => Math.random() - .5).slice(0, Math.floor(meals * .33))) {
     suggestions.push(dish);
@@ -458,6 +466,44 @@ async function renderStatistics() {
   } catch (error) {
     root.innerHTML = `<section class="panel"><div class="empty-state">${escapeHTML(error.message)}</div></section>`;
   }
+}
+
+function renderConfiguration() {
+  const config = state.configuration;
+  root.innerHTML = `<div class="page-heading"><div><h1>Configuration</h1><p class="subtitle">Set your meal score goals and suggestion mix.</p></div></div>
+    <section class="panel configuration-panel">
+      <div class="panel-title"><h3>Meal goals</h3><small>Scores from 1 to 10</small></div>
+      <form id="configuration-form">
+        <div class="configuration-grid">
+          <label>Health score goal <span class="field-hint">🥦</span><input name="healthyTarget" type="number" min="1" max="10" value="${config.healthyTarget}" required></label>
+          <label>Price score goal <span class="field-hint">€</span><input name="priceTarget" type="number" min="1" max="10" value="${config.priceTarget}" required></label>
+        </div>
+        <div class="panel-title configuration-section-title"><h3>Suggested dish mix</h3><small>Percentages must total 100%</small></div>
+        <div class="configuration-grid">
+          <label>Homecooked <input name="homecookedPercent" type="number" min="0" max="100" value="${config.homecookedPercent}" required></label>
+          <label>Processed <input name="processedPercent" type="number" min="0" max="100" value="${config.processedPercent}" required></label>
+          <label>Takeout <input name="takeoutPercent" type="number" min="0" max="100" value="${config.takeoutPercent}" required></label>
+        </div>
+        <div class="dialog-actions"><button class="button button-primary" type="submit">Save configuration <span>↗</span></button></div>
+      </form>
+    </section>
+    <section class="panel log-panel">
+      <div class="panel-title"><h3>Recent logs</h3><small>Warnings and errors · last 20 entries</small></div>
+      ${state.logs.length ? `<ol class="log-list">${state.logs.map(line => `<li><code>${escapeHTML(line)}</code></li>`).join("")}</ol>` : `<div class="empty-state">No warnings or errors have been logged.</div>`}
+    </section>`;
+
+  document.querySelector("#configuration-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const updated = Object.fromEntries([...form].map(([key, value]) => [key, Number(value)]));
+    try {
+      state.configuration = await api("/api/config", { method: "PUT", body: JSON.stringify(updated) });
+      showToast("Configuration saved.");
+      renderConfiguration();
+    } catch (error) {
+      showToast(error.message, true);
+    }
+  });
 }
 
 refreshData().then(render).catch(error => {

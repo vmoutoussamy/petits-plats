@@ -22,6 +22,9 @@ listen address. The default listen address is `127.0.0.1:8080`; no external serv
 - **Dishes library:** search, filter, sort, add, and edit dishes. Scores use the 1–10 scale in the
   product requirements.
 - **Statistics:** review health and price point totals over the last week, month, six months, and year.
+- **Configuration:** set health and price score goals and the homecooked/processed/takeout suggestion
+  percentages. The percentages must total 100%; recent warnings and errors are shown below.
 
-The database stores dishes and meal history locally. To start over, stop the app and remove the
-specific `petits-plats.db` file.
+The database stores dishes, meal history, and configuration locally. Warning and error logs are
+appended to `logs/app.log`; informational messages are not saved there. To start over, stop the app
+and remove the specific `petits-plats.db` file.

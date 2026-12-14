@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"database/sql"
 	"embed"
 	"encoding/json"
@@ -8,7 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -78,45 +79,68 @@ type occurrence struct {
 }
 
 type server struct {
-	db *sql.DB
+	db     *sql.DB
+	logDir string
+}
+
+type configuration struct {
+	HealthyTarget     int `json:"healthyTarget"`
+	PriceTarget       int `json:"priceTarget"`
+	HomecookedPercent int `json:"homecookedPercent"`
+	ProcessedPercent  int `json:"processedPercent"`
+	TakeoutPercent    int `json:"takeoutPercent"`
 }
 
 func main() {
+	logFile, err := configureLogging("logs")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "configure application logging: %v\n", err)
+		os.Exit(1)
+	}
+	defer logFile.Close()
+
 	dbPath := os.Getenv("PETITS_PLATS_DB")
 	if dbPath == "" {
 		dbPath = "petits-plats.db"
 	}
 	if dir := filepath.Dir(dbPath); dir != "." {
 		if err := os.MkdirAll(dir, 0755); err != nil {
-			log.Fatal(err)
+			slog.Error("create database directory", "error", err)
+			os.Exit(1)
 		}
 	}
 	db, err := sql.Open("sqlite3", dbPath+"?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000")
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("open database", "error", err)
+		os.Exit(1)
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(1)
 
 	if err := initialize(db); err != nil {
-		log.Fatal(err)
+		slog.Error("initialize database", "error", err)
+		os.Exit(1)
 	}
 
-	app := &server{db: db}
+	app := &server{db: db, logDir: "logs"}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/dishes", app.dishes)
 	mux.HandleFunc("/api/dishes/", app.dish)
 	mux.HandleFunc("/api/meals", app.meals)
 	mux.HandleFunc("/api/plan", app.savePlan)
 	mux.HandleFunc("/api/stats", app.stats)
+	mux.HandleFunc("/api/config", app.config)
+	mux.HandleFunc("/api/logs", app.logs)
 	staticFiles, err := fs.Sub(assets, "static")
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("load static assets", "error", err)
+		os.Exit(1)
 	}
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticFiles))))
 	index, err := assets.ReadFile("static/index.html")
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("load application page", "error", err)
+		os.Exit(1)
 	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -131,8 +155,23 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	log.Printf("petits-plats listening at http://%s", addr)
-	log.Fatal(http.ListenAndServe(addr, withHeaders(mux)))
+	slog.Info("petits-plats listening", "address", addr)
+	if err := http.ListenAndServe(addr, withHeaders(mux)); err != nil {
+		slog.Error("HTTP server stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func configureLogging(directory string) (*os.File, error) {
+	if err := os.MkdirAll(directory, 0755); err != nil {
+		return nil, fmt.Errorf("create log directory: %w", err)
+	}
+	file, err := os.OpenFile(filepath.Join(directory, "app.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+	if err != nil {
+		return nil, fmt.Errorf("open application log: %w", err)
+	}
+	slog.SetDefault(slog.New(slog.NewJSONHandler(file, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	return file, nil
 }
 
 func initialize(db *sql.DB) error {
@@ -170,6 +209,18 @@ CREATE TABLE IF NOT EXISTS app_metadata (
 `
 	if _, err := db.Exec(schema); err != nil {
 		return fmt.Errorf("create database schema: %w", err)
+	}
+	defaults := defaultConfiguration()
+	for key, value := range map[string]int{
+		"healthy_target":     defaults.HealthyTarget,
+		"price_target":       defaults.PriceTarget,
+		"homecooked_percent": defaults.HomecookedPercent,
+		"processed_percent":  defaults.ProcessedPercent,
+		"takeout_percent":    defaults.TakeoutPercent,
+	} {
+		if _, err := db.Exec(`INSERT OR IGNORE INTO app_metadata (key, value) VALUES (?, ?)`, key, strconv.Itoa(value)); err != nil {
+			return fmt.Errorf("initialize configuration %s: %w", key, err)
+		}
 	}
 
 	tx, err := db.Begin()
@@ -675,6 +726,142 @@ func (s *server) stats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
+func defaultConfiguration() configuration {
+	return configuration{
+		HealthyTarget:     5,
+		PriceTarget:       5,
+		HomecookedPercent: 60,
+		ProcessedPercent:  25,
+		TakeoutPercent:    15,
+	}
+}
+
+func validateConfiguration(config configuration) error {
+	if config.HealthyTarget < 1 || config.HealthyTarget > 10 || config.PriceTarget < 1 || config.PriceTarget > 10 {
+		return errors.New("health and price targets must be between 1 and 10")
+	}
+	if config.HomecookedPercent < 0 || config.HomecookedPercent > 100 ||
+		config.ProcessedPercent < 0 || config.ProcessedPercent > 100 ||
+		config.TakeoutPercent < 0 || config.TakeoutPercent > 100 ||
+		config.HomecookedPercent+config.ProcessedPercent+config.TakeoutPercent != 100 {
+		return errors.New("suggestion percentages must be non-negative and total 100")
+	}
+	return nil
+}
+
+func (s *server) loadConfiguration() (configuration, error) {
+	config := configuration{}
+	for key, destination := range map[string]*int{
+		"healthy_target":     &config.HealthyTarget,
+		"price_target":       &config.PriceTarget,
+		"homecooked_percent": &config.HomecookedPercent,
+		"processed_percent":  &config.ProcessedPercent,
+		"takeout_percent":    &config.TakeoutPercent,
+	} {
+		var value string
+		if err := s.db.QueryRow(`SELECT value FROM app_metadata WHERE key = ?`, key).Scan(&value); err != nil {
+			return configuration{}, fmt.Errorf("load configuration %s: %w", key, err)
+		}
+		parsed, err := strconv.Atoi(value)
+		if err != nil {
+			return configuration{}, fmt.Errorf("parse configuration %s: %w", key, err)
+		}
+		*destination = parsed
+	}
+	if err := validateConfiguration(config); err != nil {
+		return configuration{}, fmt.Errorf("invalid stored configuration: %w", err)
+	}
+	return config, nil
+}
+
+func (s *server) config(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		config, err := s.loadConfiguration()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "load configuration")
+			return
+		}
+		writeJSON(w, http.StatusOK, config)
+	case http.MethodPut:
+		var config configuration
+		if !decodeJSON(w, r, &config) {
+			return
+		}
+		if err := validateConfiguration(config); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		tx, err := s.db.Begin()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "save configuration")
+			return
+		}
+		defer tx.Rollback()
+		for key, value := range map[string]int{
+			"healthy_target":     config.HealthyTarget,
+			"price_target":       config.PriceTarget,
+			"homecooked_percent": config.HomecookedPercent,
+			"processed_percent":  config.ProcessedPercent,
+			"takeout_percent":    config.TakeoutPercent,
+		} {
+			if _, err := tx.Exec(`INSERT INTO app_metadata (key, value) VALUES (?, ?)
+				ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, strconv.Itoa(value)); err != nil {
+				writeError(w, http.StatusInternalServerError, "save configuration")
+				return
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			writeError(w, http.StatusInternalServerError, "save configuration")
+			return
+		}
+		writeJSON(w, http.StatusOK, config)
+	default:
+		methodNotAllowed(w)
+	}
+}
+
+func (s *server) logs(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		methodNotAllowed(w)
+		return
+	}
+	directory := s.logDir
+	if directory == "" {
+		directory = "logs"
+	}
+	lines, err := recentLogLines(filepath.Join(directory, "app.log"), 20)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "load application logs")
+		return
+	}
+	writeJSON(w, http.StatusOK, lines)
+}
+
+func recentLogLines(path string, limit int) ([]string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open application log: %w", err)
+	}
+	defer file.Close()
+
+	lines := make([]string, 0, limit)
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if len(lines) == limit {
+			copy(lines, lines[1:])
+			lines[len(lines)-1] = line
+		} else {
+			lines = append(lines, line)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("read application log: %w", err)
+	}
+	return lines, nil
+}
+
 func decodeJSON(w http.ResponseWriter, r *http.Request, destination any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	decoder := json.NewDecoder(r.Body)
@@ -694,7 +881,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(value); err != nil {
-		log.Printf("encode response: %v", err)
+		slog.Error("encode HTTP response", "error", err)
 	}
 }
 
@@ -711,6 +898,32 @@ func withHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		next.ServeHTTP(w, r)
+		recorder := &statusRecorder{ResponseWriter: w}
+		next.ServeHTTP(recorder, r)
+		if recorder.status >= http.StatusInternalServerError {
+			slog.Error("HTTP request failed", "method", r.Method, "path", r.URL.Path, "status", recorder.status)
+		} else if recorder.status >= http.StatusBadRequest {
+			slog.Warn("HTTP request rejected", "method", r.Method, "path", r.URL.Path, "status", recorder.status)
+		}
 	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(status int) {
+	if r.status != 0 {
+		return
+	}
+	r.status = status
+	r.ResponseWriter.WriteHeader(status)
+}
+
+func (r *statusRecorder) Write(data []byte) (int, error) {
+	if r.status == 0 {
+		r.WriteHeader(http.StatusOK)
+	}
+	return r.ResponseWriter.Write(data)
 }
