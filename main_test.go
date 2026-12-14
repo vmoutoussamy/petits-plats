@@ -3,8 +3,12 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"log/slog"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -164,5 +168,111 @@ func TestStatsReturnsAverageScoresPerPlannedMeal(t *testing.T) {
 	emptyMonth := emptyStats.Monthly[len(emptyStats.Monthly)-1]
 	if emptyMonth.Healthy != nil || emptyMonth.Price != nil {
 		t.Errorf("empty month stats = %+v, want no scores", emptyMonth)
+	}
+}
+
+func TestConfigurationDefaultsPersistAndValidate(t *testing.T) {
+	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "config.db")+"?_foreign_keys=on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := initialize(db); err != nil {
+		t.Fatal(err)
+	}
+	app := &server{db: db}
+
+	requestConfig := func(method, body string) (int, configuration) {
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequest(method, "/api/config", strings.NewReader(body))
+		app.config(recorder, request)
+		var got configuration
+		if recorder.Code == 200 {
+			if err := json.Unmarshal(recorder.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return recorder.Code, got
+	}
+
+	status, defaults := requestConfig("GET", "")
+	if status != 200 || defaults != defaultConfiguration() {
+		t.Fatalf("default configuration = (%d, %+v), want (%d, %+v)", status, defaults, 200, defaultConfiguration())
+	}
+	status, _ = requestConfig("PUT", `{"healthyTarget":7,"priceTarget":4,"homecookedPercent":50,"processedPercent":30,"takeoutPercent":20}`)
+	if status != 200 {
+		t.Fatalf("valid configuration update returned %d", status)
+	}
+	if err := initialize(db); err != nil {
+		t.Fatal(err)
+	}
+	status, updated := requestConfig("GET", "")
+	want := configuration{HealthyTarget: 7, PriceTarget: 4, HomecookedPercent: 50, ProcessedPercent: 30, TakeoutPercent: 20}
+	if status != 200 || updated != want {
+		t.Fatalf("saved configuration = (%d, %+v), want (%d, %+v)", status, updated, 200, want)
+	}
+
+	status, _ = requestConfig("PUT", `{"healthyTarget":7,"priceTarget":4,"homecookedPercent":50,"processedPercent":30,"takeoutPercent":10}`)
+	if status != 400 {
+		t.Fatalf("configuration with percentages not totaling 100 returned %d, want 400", status)
+	}
+	status, afterInvalidUpdate := requestConfig("GET", "")
+	if status != 200 || afterInvalidUpdate != want {
+		t.Fatalf("invalid update changed configuration: (%d, %+v)", status, afterInvalidUpdate)
+	}
+}
+
+func TestRecentLogLinesReturnsOnlyNewestEntries(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app.log")
+	var content strings.Builder
+	for i := 1; i <= 25; i++ {
+		content.WriteString("entry ")
+		content.WriteString(strconv.Itoa(i))
+		content.WriteByte('\n')
+	}
+	if err := os.WriteFile(path, []byte(content.String()), 0600); err != nil {
+		t.Fatal(err)
+	}
+	lines, err := recentLogLines(path, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 20 || lines[0] != "entry 6" || lines[19] != "entry 25" {
+		t.Fatalf("recent log lines = %d lines from %q through %q", len(lines), lines[0], lines[len(lines)-1])
+	}
+}
+
+func TestConfigureLoggingPersistsWarningsAndErrorsOnly(t *testing.T) {
+	previousLogger := slog.Default()
+	defer slog.SetDefault(previousLogger)
+	directory := filepath.Join(t.TempDir(), "logs")
+	file, err := configureLogging(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slog.Info("informational message")
+	slog.Warn("warning message")
+	slog.Error("error message")
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	lines, err := recentLogLines(filepath.Join(directory, "app.log"), 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 2 {
+		t.Fatalf("logged %d entries, want only warning and error", len(lines))
+	}
+	for i, wantLevel := range []string{"WARN", "ERROR"} {
+		var entry struct {
+			Level string `json:"level"`
+		}
+		if err := json.Unmarshal([]byte(lines[i]), &entry); err != nil {
+			t.Fatal(err)
+		}
+		if entry.Level != wantLevel {
+			t.Errorf("log entry %d has level %q, want %q", i, entry.Level, wantLevel)
+		}
 	}
 }
