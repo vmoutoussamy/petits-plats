@@ -58,8 +58,10 @@ used out of the box.
 
 The application should keep track of "Meals Scores" for each "Meals" in the database.
 
-- MealsHealthyScore = average dishHealthyScore of the meals planned for a day; the displayed score is the average across planned days
-- MealsPriceScore = average dishPriceScore of the meals planned for a day; the displayed score is the average across planned days
+- MealsHealthyScore = average dishHealthyScore of the meals planned for a day; the displayed score
+is the average across planned days
+- MealsPriceScore = average dishPriceScore of the meals planned for a day; the displayed score is
+the average across planned days
 
 ## Suggested Dish
 
@@ -85,10 +87,10 @@ the month before the current month, remove them from "tempListDishes",
 - From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.6)" "Homecooked" "Dish"
 with a ""dishHealthyScore" >= "3"" save it in "suggestedDishList" then remove it from
 "tempListDishes". 
-- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.25)" "processed" Dish
+- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.25)" "Processed" Dish
 with a ""dishHealthyScore" >= "3"" save it in "suggestedDishList" then remove it from
 "tempListDishes". 
-- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.15)" takeout Dish in
+- From the top of "tempListDishes" add the first "integer(numberOfMeals * 0.15)" "Takeout" Dish in
 "suggestedDishList" then remove it from "tempListDishes". 
 - Add "numberOfMeals * 0.33" randoms "Dish" from "tempListDishes" to "suggestedDishList" and remove
 them from "tempListDishes". 
@@ -97,10 +99,10 @@ remove it from "tempListDishes".
 - If there is no "Homecooked" "Dish" with a healthy score less than "3" in "suggestedDishList", add
 the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
 if there is none.
-- If there is no "proceessed" "Dish" with a healthy score less than "3" in "suggestedDishList", add
+- If there is no "Proceessed" "Dish" with a healthy score less than "3" in "suggestedDishList", add
 the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
 if there is none.
-- If there is no "takeout" "Dish" with a healthy score less than "3" in "suggestedDishList", add
+- If there is no "Takeout" "Dish" with a healthy score less than "3" in "suggestedDishList", add
 the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
 if there is none.
 - For any "Dish" with "dishLeftovers = True", add the same "Dish" again in "suggestedDishList".
@@ -120,12 +122,14 @@ Logos used in the User Interface:
 
 - Budget and Price: €
 - Healthiness: 🥦
+- Configuration: ⚙️
+- Logs: 📝
 
 Dishes logos:
 
 - Homecooked: 🥘
-- processed: 🥫
-- takeout: 🍕
+- Processed: 🥫
+- Takeout: 🍕
 
 Seasons:
 
@@ -139,16 +143,17 @@ Vegetarian: 🥬
 
 ### User Experience
 
-The application has three main screens:
+The application has four main screens:
 
 - **Planning**: Main screen of the application. 
   - The main section is a calendar and should be at the forefront showing the current month. Past
-    "Planned Meals" should always be visible without taking too much space. The user should be able to
-    browse past and future month and automatically go back to the current month via a "today"
-    button. The user can select the next non "Planned Date" up to two weeks in advance. After selecting
-    at least one day, a new button shows up "Generate Plan".
+    "Planned Meals" should always be visible without taking too much space. The user should be able
+    to browse past and future month and automatically go back to the current month via a "today"
+    button. The user can select the next non "Planned Date" up to two weeks in advance. After
+    selecting at least one day, a new button shows up "Generate Plan".
       - Clicking the "Generate Plan" will show two new sections
-        - Suggested: All "Suggested Dish" from "suggestedDishList" based on the "algoDishSuggestions",
+        - Suggested: All "Suggested Dish" from "suggestedDishList" based on the
+        "algoDishSuggestions",
         - Recurrent: All "Dish" with "dishRecurrence = weekly",
         - Custom: A search bar which will allow to add any "Dish" to be added to the Plan.        
       The user should now drag and drop "Dish" from the Suggested or Recurrent section into one
@@ -172,7 +177,16 @@ The application has three main screens:
     - Last month
     - Last 6 months
     - Last year
+- **Configuration**: Configure the application and various score
+  - "MealsHealthyScore" and "MealsPriceScore" should be editable
+  - The percentage of "Homecooked", "Processed" and "Takeout" dishes used in "algoDishSuggestions" =
+  should be editable
+  - The last twenty lines of logs should be shown at the bottom of the screen.
 
+## Logs
+
+The application and the database should keep their logs in a dedicated folder called "logs".
+Only WARN, ERROR and Critical should be saved.
 
 ## Out of Scope
 
