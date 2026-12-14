@@ -406,16 +406,12 @@ function openDishDialog(dish = null) {
     dishForm.elements.dishFavorite.checked = dish.dishFavorite;
     dishForm.elements.dishWeekend.checked = dish.dishWeekend;
   }
-  document.querySelector("#season-logo").textContent = seasonEmoji(dishForm.elements.dishSeasonality.value);
   dialog.showModal();
   dishForm.elements.dishName.focus();
 }
 
 document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
 document.querySelector("#cancel-dialog").addEventListener("click", () => dialog.close());
-dishForm.elements.dishSeasonality.addEventListener("change", event => {
-  document.querySelector("#season-logo").textContent = seasonEmoji(event.target.value);
-});
 dishForm.addEventListener("submit", async event => {
   event.preventDefault();
   const form = new FormData(dishForm);
