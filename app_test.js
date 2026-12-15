@@ -18,7 +18,7 @@ function loadApp() {
     fetch: () => new Promise(() => {}),
   });
   vm.runInContext(readFileSync(`${__dirname}/static/app.js`, "utf8") + `
-    globalThis.app = { state, allTimeScores, renderPlanning, renderStatistics, today };
+    globalThis.app = { state, allTimeScores, makeSuggestions, renderPlanning, renderStatistics, today };
   `, context);
   return { context, app: context.app, elements };
 }
@@ -75,4 +75,26 @@ test("planner top bar and dedicated statistics section display the same history 
   assert.match(section, /Health score<b>4\.7<\/b>/);
   assert.match(section, /Price score<b class="price-value">5\.7<\/b>/);
   assert.match(section, /3 meals planned/);
+});
+
+test("leftover dishes are suggested twice and expose split-price planning", () => {
+  const { app } = loadApp();
+  app.state.dishes = [{
+    id: 1,
+    dishName: "Lasagna",
+    dishDescription: "",
+    dishOrigin: "Homecooked",
+    dishHealthyScore: 8,
+    dishPriceScore: 6,
+    dishSeasonality: "all",
+    dishLeftovers: true,
+    dishRecurrence: "",
+    dishFavorite: false,
+    dishWeekend: false,
+    historyEntries: 0,
+  }];
+  app.state.meals = [];
+  app.state.configuration = { homecookedPercent: 60, processedPercent: 25, takeoutPercent: 15 };
+  const suggestions = app.makeSuggestions(1);
+  assert.equal(suggestions.filter(dish => dish.id === 1).length, 2);
 });

@@ -99,6 +99,52 @@ func TestValidateDishRejectsOutOfRangeScores(t *testing.T) {
 	}
 }
 
+func TestLeftoverDishesSplitPriceAfterTwoPlannedMeals(t *testing.T) {
+	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "leftovers.db")+"?_foreign_keys=on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := initialize(db); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`DELETE FROM planned_meals; DELETE FROM dishes`); err != nil {
+		t.Fatal(err)
+	}
+	result, err := db.Exec(`INSERT INTO dishes
+		(dish_name, dish_origin, dish_healthy_score, dish_price_score,
+		 dish_seasonality, dish_leftovers, dish_added_time)
+		VALUES ('Lasagna', 'Homecooked', 8, 6, 'all', 1, ?)`,
+		time.Now().Format("2006-01-02"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dishID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := time.Now().Format("2006-01-02")
+	if _, err := db.Exec(`INSERT INTO planned_meals (planned_date, meal_type, dish_id)
+		VALUES (?, 'Lunch', ?), (?, 'Dinner', ?)`, today, dishID, today, dishID); err != nil {
+		t.Fatal(err)
+	}
+
+	app := &server{db: db}
+	recorder := httptest.NewRecorder()
+	app.stats(recorder, httptest.NewRequest("GET", "/api/stats", nil))
+	if recorder.Code != 200 {
+		t.Fatalf("stats returned %d: %s", recorder.Code, recorder.Body.String())
+	}
+	var got statistics
+	if err := json.Unmarshal(recorder.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	week := got.Periods["week"]
+	if week.Price == nil || *week.Price != 3 {
+		t.Fatalf("leftover week price = %v, want 3", week.Price)
+	}
+}
+
 func TestStatsReturnsAverageScoresPerPlannedMeal(t *testing.T) {
 	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "stats.db")+"?_foreign_keys=on")
 	if err != nil {

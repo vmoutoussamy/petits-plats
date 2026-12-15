@@ -44,13 +44,13 @@ type Dish struct {
 }
 
 type meal struct {
-	Date     string `json:"date"`
-	Meal     string `json:"meal"`
-	DishID   int64  `json:"dishId"`
-	DishName string `json:"dishName"`
-	Origin   string `json:"dishOrigin"`
-	Healthy  int    `json:"dishHealthyScore"`
-	Price    int    `json:"dishPriceScore"`
+	Date     string  `json:"date"`
+	Meal     string  `json:"meal"`
+	DishID   int64   `json:"dishId"`
+	DishName string  `json:"dishName"`
+	Origin   string  `json:"dishOrigin"`
+	Healthy  int     `json:"dishHealthyScore"`
+	Price    float64 `json:"dishPriceScore"`
 }
 
 type legacyDishFile struct {
@@ -512,7 +512,10 @@ func (s *server) meals(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	query := `SELECT p.planned_date, p.meal_type, d.id, d.dish_name, d.dish_origin,
-		d.dish_healthy_score, d.dish_price_score
+		d.dish_healthy_score,
+		CASE WHEN d.dish_leftovers=1 AND
+			(SELECT COUNT(*) FROM planned_meals pm WHERE pm.dish_id=d.id) >= 2
+			THEN d.dish_price_score/2.0 ELSE d.dish_price_score*1.0 END
 		FROM planned_meals p JOIN dishes d ON d.id=p.dish_id`
 	args := []any{}
 	from, to := r.URL.Query().Get("from"), r.URL.Query().Get("to")
@@ -677,7 +680,11 @@ func (s *server) stats(w http.ResponseWriter, r *http.Request) {
 		var stat periodStats
 		var healthy, price sql.NullInt64
 		err := s.db.QueryRow(`SELECT CAST(ROUND(AVG(d.dish_healthy_score)) AS INTEGER),
-			CAST(ROUND(AVG(d.dish_price_score)) AS INTEGER), COUNT(*)
+			CAST(ROUND(AVG(
+				CASE WHEN d.dish_leftovers=1 AND
+					(SELECT COUNT(*) FROM planned_meals pm WHERE pm.dish_id=d.id) >= 2
+					THEN d.dish_price_score/2.0 ELSE d.dish_price_score*1.0 END
+			)) AS INTEGER), COUNT(*)
 			FROM planned_meals p JOIN dishes d ON d.id=p.dish_id
 			WHERE p.planned_date >= ? AND p.planned_date <= ?`,
 			start.Format("2006-01-02"), today.Format("2006-01-02")).Scan(&healthy, &price, &stat.Meals)
@@ -701,7 +708,11 @@ func (s *server) stats(w http.ResponseWriter, r *http.Request) {
 		var stat periodStats
 		var healthy, price sql.NullInt64
 		err := s.db.QueryRow(`SELECT CAST(ROUND(AVG(d.dish_healthy_score)) AS INTEGER),
-			CAST(ROUND(AVG(d.dish_price_score)) AS INTEGER), COUNT(*)
+			CAST(ROUND(AVG(
+				CASE WHEN d.dish_leftovers=1 AND
+					(SELECT COUNT(*) FROM planned_meals pm WHERE pm.dish_id=d.id) >= 2
+					THEN d.dish_price_score/2.0 ELSE d.dish_price_score*1.0 END
+			)) AS INTEGER), COUNT(*)
 			FROM planned_meals p JOIN dishes d ON d.id=p.dish_id
 			WHERE p.planned_date >= ? AND p.planned_date < ?`,
 			start.Format("2006-01-02"), end.Format("2006-01-02")).Scan(&healthy, &price, &stat.Meals)
