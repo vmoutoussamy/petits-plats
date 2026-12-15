@@ -40,6 +40,13 @@ Here is the definition of a Dish in the database:
 dishesHomecooked.json, dishesProcessed.json and dishesTakeout.json defines some dishes that must be
 used out of the box.
 
+#### Leftovers
+
+When a Dish has "dishLeftovers = True", it means that when it's suggested and planned, the dish can
+be splitted in half (Main and Remains) thus can be planned twice. The Main Dish and the Remains Dish
+have the same Healthy Score but the Price Score will be splitted equally between the Main Dish and
+the Remains Dish.
+
 #### Seasons
 
 "Seasons" are groups of months. They should be defined as follows:
