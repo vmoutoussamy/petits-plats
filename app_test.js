@@ -32,26 +32,38 @@ function history(today) {
   ];
 }
 
-test("all-time averages count every saved occurrence equally and exclude future meals and drafts", () => {
+test("all-time averages count every saved occurrence equally, including future meals but excluding drafts", () => {
   const { app } = loadApp();
   app.state.meals = history(app.today);
   app.state.plan = { draft: { dishHealthyScore: 10, dishPriceScore: 1 } };
   const scores = app.allTimeScores();
-  assert.equal(scores.healthy, 4.7);
-  assert.equal(scores.price, 5.7);
-  assert.equal(scores.meals, 3);
+  assert.equal(scores.healthy, 6);
+  assert.equal(scores.price, 4.5);
+  assert.equal(scores.meals, 4);
 });
 
 test("no historical meals produce absent scores, not zero", () => {
   const { app } = loadApp();
-  for (const meals of [[], history(app.today).slice(-1)]) {
-    app.state.meals = meals;
-    const scores = app.allTimeScores();
-    assert.equal(scores.healthy, null);
-    assert.equal(scores.price, null);
-    assert.equal(scores.meals, 0);
-    app.renderPlanning();
-  }
+  app.state.meals = [];
+  const scores = app.allTimeScores();
+  assert.equal(scores.healthy, null);
+  assert.equal(scores.price, null);
+  assert.equal(scores.meals, 0);
+  app.renderPlanning();
+});
+
+test("favorite suggestions include only all-season and current-season favorites", () => {
+  const { app } = loadApp();
+  const season = ["winter", "spring", "summer", "autumn"][Math.floor(((new Date().getMonth() + 1) % 12) / 3)];
+  const otherSeason = { winter: "summer", spring: "autumn", summer: "winter", autumn: "spring" }[season];
+  app.state.dishes = [
+    { id: 1, dishFavorite: true, dishSeasonality: "all", historyEntries: 4, dishHealthyScore: 8, dishLeftovers: false, dishWeekend: false },
+    { id: 2, dishFavorite: true, dishSeasonality: season, historyEntries: 2, dishHealthyScore: 8, dishLeftovers: false, dishWeekend: false },
+    { id: 3, dishFavorite: true, dishSeasonality: season, historyEntries: 3, dishHealthyScore: 8, dishLeftovers: false, dishWeekend: false },
+    { id: 4, dishFavorite: true, dishSeasonality: otherSeason, historyEntries: 0, dishHealthyScore: 8, dishLeftovers: false, dishWeekend: false },
+  ];
+  app.state.meals = [];
+  assert.deepEqual(Array.from(app.makeSuggestions(0), dish => dish.id), [2, 3]);
 });
 
 test("planner top bar and dedicated statistics section display the same history averages", async () => {
@@ -59,8 +71,8 @@ test("planner top bar and dedicated statistics section display the same history 
   app.state.meals = history(app.today);
   app.renderPlanning();
   const bar = elements.get("#score-bar").innerHTML;
-  assert.match(bar, /Average health score: 4\.7/);
-  assert.match(bar, /Average price score: 5\.7/);
+  assert.match(bar, /Average health score: 6/);
+  assert.match(bar, /Average price score: 4\.5/);
   assert.doesNotMatch(elements.get("#view-root").innerHTML, /class="score-bar"/);
 
   const period = { healthy: null, price: null, meals: 0 };
@@ -72,9 +84,9 @@ test("planner top bar and dedicated statistics section display the same history 
   const section = elements.get("#view-root").innerHTML.match(/<section class="panel all-time-scores"[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
   assert.match(section, /All-time average scores/);
-  assert.match(section, /Health score<b>4\.7<\/b>/);
-  assert.match(section, /Price score<b class="price-value">5\.7<\/b>/);
-  assert.match(section, /3 meals planned/);
+  assert.match(section, /Health score<b>6<\/b>/);
+  assert.match(section, /Price score<b class="price-value">4\.5<\/b>/);
+  assert.match(section, /4 meals planned/);
 });
 
 test("leftover dishes are suggested twice and expose split-price planning", () => {

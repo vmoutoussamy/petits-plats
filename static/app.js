@@ -74,7 +74,7 @@ function historyFor(dish) {
 }
 
 function allTimeScores() {
-  const meals = state.meals.filter(meal => meal.date <= dateKey(new Date()));
+  const meals = state.meals;
   const average = key => meals.length
     ? Math.round(meals.reduce((total, meal) => total + meal[key], 0) / meals.length * 10) / 10
     : null;
@@ -275,7 +275,10 @@ function makeSuggestions(dayCount) {
     }
   }
   for (const dish of temp) if (dish.dishLeftovers && used.has(dish.id)) suggestions.push(dish);
-  const favorites = state.dishes.filter(dish => dish.dishFavorite).sort((a, b) => a.historyEntries - b.historyEntries).slice(0, 2);
+  const favorites = state.dishes
+    .filter(dish => dish.dishFavorite && (dish.dishSeasonality === "all" || dish.dishSeasonality === season))
+    .sort((a, b) => a.historyEntries - b.historyEntries)
+    .slice(0, 2);
   for (const favorite of favorites) if (!suggestions.some(dish => dish.id === favorite.id)) suggestions.push(favorite);
   return suggestions;
 }
@@ -460,7 +463,7 @@ async function renderStatistics() {
     root.innerHTML = `<div class="page-heading"><div><h1>Your statistics</h1></div></div>
       <section class="panel all-time-scores" aria-labelledby="all-time-scores-title">
         <h2 id="all-time-scores-title">All-time average scores</h2>
-        <p class="subtitle">Every saved meal through today, with each planned dish counted equally. Future plans are excluded.</p>
+        <p class="subtitle">Every saved meal, including future plans, with each planned dish counted equally.</p>
         <div class="stat-values"><span><span class="inline-logo">🥦</span> Health score<b>${formatScore(scores.healthy)}</b></span><span><span class="inline-logo">€</span> Price score<b class="price-value">${formatScore(scores.price)}</b></span></div>
         <div class="score-foot">${scores.meals} meals planned · Same averages as the planner's top bar</div>
       </section>

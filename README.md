@@ -20,9 +20,9 @@ listen address. The default listen address is `127.0.0.1:8080`; no external serv
 - **Meal planner:** browse months, select unplanned dates up to 14 days ahead, generate suggestions,
   then assign a dish to lunch and dinner by tapping or dragging it into a meal slot. A sticky bar
   sits flush with the top and sides of the main content area and shows all-time average health and
-  price scores for saved meals through today. Each planned dish counts equally, including repeat
-  occurrences; future plans and unsaved selections are excluded. Scores are rounded to one decimal
-  place, or shown as a dash when there is no history.
+  price scores for saved meals, including future plans. Each planned dish counts equally, including
+  repeat occurrences; unsaved selections are excluded. Scores are rounded to one decimal place, or
+  shown as a dash when there is no history.
 - **Dishes library:** search, filter, sort, add, and edit dishes. Scores use the 1–10 scale in the
   product requirements.
 - **Statistics:** see the same all-time average scores in a dedicated section, plus health and price
