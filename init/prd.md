@@ -113,8 +113,8 @@ if there is none.
 the first "Homecooked" "Dish" with a healthy score less than "3" to "suggestedDishList", do nothing
 if there is none.
 - For any "Dish" with "dishLeftovers = True", add the same "Dish" again in "suggestedDishList".
-- From all Dish with "dishFavorite = True" pick 2 with the least "dishPlanHistory" entries to
-"suggestedDishList".
+- From all Dish with "dishFavorite = True" pick 2 with the least "dishPlanHistory" entries and 
+matching the current season to "suggestedDishList".
 
 
 ## Design & User Experience
