@@ -145,16 +145,21 @@ function renderPlanning() {
     <span class="score-bar-item price" aria-label="Average price score: ${formatScore(scores.price)}"><span aria-hidden="true">€</span> ${formatScore(scores.price)}</span>
   `;
   root.innerHTML = `
-    <div class="page-heading"><div><h1>Plan your meals</h1></div></div>
-    <section class="calendar-card">
-      <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
-      <div class="weekday-row">${["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map(day => `<span>${day}</span>`).join("")}</div>
-      <div class="calendar-grid">${cells.join("")}</div>
-      <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
-    </section>
-    <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : ""}</p></div>
-      <div class="planner-tools">${selectedDates.length ? `<button class="button button-quiet" id="clear-selection">Clear</button><button class="button button-primary" id="generate-plan">${state.generated ? "Refresh suggestions" : "Generate plan"} <span>↗</span></button>` : ""}</div></div>
-    ${plannerContent || renderUpcoming()}
+    <div class="planner-layout">
+      <div class="planner-main">
+        <div class="page-heading"><div><h1>Plan your meals</h1></div></div>
+        <section class="calendar-card">
+          <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
+          <div class="weekday-row">${["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map(day => `<span>${day}</span>`).join("")}</div>
+          <div class="calendar-grid">${cells.join("")}</div>
+          <div class="calendar-legend"><span><i class="legend-dot"></i> Available to plan</span><span>Tap a day within the next two weeks</span></div>
+        </section>
+        <div class="planner-toolbar"><div><h2>${selectedDates.length ? `${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""} selected` : "Coming up"}</h2><p>${selectedDates.length ? "Choose your meals for each selected day." : ""}</p></div>
+          <div class="planner-tools">${selectedDates.length ? `<button class="button button-quiet" id="clear-selection">Clear</button><button class="button button-primary" id="generate-plan">${state.generated ? "Refresh suggestions" : "Generate plan"} <span>↗</span></button>` : ""}</div></div>
+        ${plannerContent}
+      </div>
+      <aside class="upcoming-sidebar" aria-label="Coming up next">${renderUpcoming()}</aside>
+    </div>
   `;
   document.querySelector("#prev-month").addEventListener("click", () => { state.month = new Date(year, month - 1, 1); renderPlanning(); });
   document.querySelector("#next-month").addEventListener("click", () => { state.month = new Date(year, month + 1, 1); renderPlanning(); });
@@ -180,10 +185,10 @@ function renderPlanning() {
 function renderUpcoming() {
   const future = state.meals.filter(meal => meal.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
   if (!future.length) {
-    return `<section class="panel"><div class="empty-state">No meals on the calendar yet. Pick a day above to start planning your week.</div></section>`;
+    return `<section class="panel"><div class="panel-title"><h3>Coming up next</h3></div><div class="empty-state">No meals on the calendar yet. Pick a day above to start planning your week.</div></section>`;
   }
   const grouped = Object.groupBy ? Object.groupBy(future, meal => meal.date) : future.reduce((groups, meal) => ((groups[meal.date] ||= []).push(meal), groups), {});
-  return `<section class="panel"><div class="panel-title"><h3>Already on the calendar</h3><small>${future.length} planned meals</small></div><div class="meal-list">${Object.entries(grouped).map(([date, meals]) =>
+  return `<section class="panel"><div class="panel-title"><h3>Coming up next</h3><small>${future.length} planned meals</small></div><div class="meal-list">${Object.entries(grouped).map(([date, meals]) =>
     `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => { const meal = meals.find(item => item.meal === type); return `<div class="meal-slot ${meal ? "filled" : ""}"><b>${type}</b>${meal ? `<span class="inline-logo">${originEmoji(meal.dishOrigin)}</span> ${escapeHTML(meal.dishName)}` : "Not planned"}</div>`; }).join("")}</div>`
   ).join("")}</div></section>`;
 }

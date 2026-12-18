@@ -89,6 +89,21 @@ test("planner top bar and dedicated statistics section display the same history 
   assert.match(section, /4 meals planned/);
 });
 
+test("coming-up panel stays visible beside the meal planner and generated plan builder", () => {
+  const { app, elements } = loadApp();
+  app.state.meals = [{ date: app.today, meal: "Lunch", dishName: "Tomato soup", dishOrigin: "Homecooked" }];
+
+  app.renderPlanning();
+  assert.match(elements.get("#view-root").innerHTML, /class="upcoming-sidebar"[\s\S]*Coming up next[\s\S]*Tomato soup/);
+
+  const tomorrow = new Date(`${app.today}T12:00:00`);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  app.state.selectedDays.add(`${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`);
+  app.state.generated = true;
+  app.renderPlanning();
+  assert.match(elements.get("#view-root").innerHTML, /class="planning-grid"[\s\S]*class="upcoming-sidebar"[\s\S]*Tomato soup/);
+});
+
 test("leftover dishes are suggested twice and expose split-price planning", () => {
   const { app } = loadApp();
   app.state.dishes = [{
