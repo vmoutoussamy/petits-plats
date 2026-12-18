@@ -94,15 +94,15 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .save-row{display:flex;justify-content:flex-end;margin-top:12px}
 .library-toolbar{display:flex;gap:10px;margin:18px 0 13px}.library-toolbar .search-input{flex:1}.library-toolbar .sort-select{width:185px}
 .filter-wrap{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 17px}
-.filter-chip{border:1px solid #e4e9e0;background:#fff;border-radius:20px;padding:7px 10px;font-size:9px;color:#7a867b;font-weight:600}
+.filter-chip{border:1px solid #e4e9e0;background:#fff;border-radius:20px;padding:7px 10px;font-size:11px;color:#7a867b;font-weight:600}
 .filter-chip:hover{border-color:#aabfa5}.filter-chip.active{background:#eaf1e5;border-color:#dbe8d5;color:#426b48}
 .dish-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
 .dish-card{background:white;border:1px solid #e9ece5;border-radius:12px;padding:14px;box-shadow:0 4px 14px rgba(39,53,40,.025)}
 .dish-card-head{display:flex;align-items:flex-start;gap:10px}.dish-card .dish-emoji{width:51px;height:51px}
 .dish-card-title{min-width:0;flex:1}.dish-card-title h3{font-size:12px;margin:0 0 4px}.dish-card-title p{font-size:9px;color:#9ca49a;margin:0;line-height:1.4}
 .edit-dish{border:0;background:none;color:#9ca59c;font-size:16px;padding:2px 4px}.dish-tags{display:flex;gap:5px;flex-wrap:wrap;margin:11px 0}
-.tag{font-size:8px;color:#718071;background:#f4f6f1;padding:4px 6px;border-radius:5px}
-.dish-card-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f0f2ed;padding-top:10px;color:#8b958b;font-size:9px}
+.tag{font-size:10px;color:#718071;background:#f4f6f1;padding:4px 6px;border-radius:5px}
+.dish-card-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f0f2ed;padding-top:10px;color:#8b958b;font-size:12px}
 .dish-card-foot b{color:#617e5e;font-weight:700}.pagination{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px;font-size:10px;color:#8f998e}.pagination button{border:1px solid var(--line);background:white;border-radius:7px;padding:7px 10px;color:#657165}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:17px}
 .all-time-scores{margin-bottom:17px}.all-time-scores h2{font-size:15px;margin-bottom:8px}.all-time-scores .subtitle{margin:0 0 18px}

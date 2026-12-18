@@ -133,7 +133,10 @@ Logos used in the User Interface:
 - Statistics: 📊
 - Library: 📚
 - Planning: 🗓️
-
+- Leftovers: ♻️
+- weekly: ⏰ W
+- bi-weekly: ⏰ 2W
+- monthly: ⏰ M
 
 Dishes logos:
 
