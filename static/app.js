@@ -221,10 +221,10 @@ function renderPlanBuilder(selectedDates, currentMeals) {
 }
 
 function pickerCard(dish) {
-  const leftoverNote = dish.dishLeftovers ? `<small>♻️ Leftovers · split price, main and remains</small>` : "";
+  const leftoverNote = dish.dishLeftovers ? `<small>♻️</small>` : "";
   return `<button class="picker-card" draggable="true" data-dish-id="${dish.id}">
     <span class="dish-emoji">${originEmoji(dish.dishOrigin)}</span>
-    <span class="picker-info"><strong>${escapeHTML(dish.dishName)}</strong><small>${escapeHTML(dish.dishOrigin)} · <span class="inline-logo">${seasonEmoji(dish.dishSeasonality)}</span> ${escapeHTML(dish.dishSeasonality)}</small>${leftoverNote}</span>
+    <span class="picker-info"><strong>${escapeHTML(dish.dishName)}</strong><small><span class="inline-logo">${seasonEmoji(dish.dishSeasonality)}</span></small>${leftoverNote}</span>
     <span class="picker-metrics"><span class="inline-logo">🥦</span> ${dish.dishHealthyScore} · <span class="inline-logo">€</span> ${dish.dishLeftovers ? Number(dish.dishPriceScore / 2).toFixed(dish.dishPriceScore % 2 ? 1 : 0) : dish.dishPriceScore}</span>
   </button>`;
 }

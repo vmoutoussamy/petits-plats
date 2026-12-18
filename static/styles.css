@@ -96,7 +96,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .picker-card:hover{border-color:#b9cbb4;background:#fafcf8}.picker-card:active{cursor:grabbing}
 .dish-emoji{width:40.5px;height:40.5px;background:#f0f3ec;border-radius:8px;display:grid;place-items:center;font-size:35px;flex-shrink:0}
 .picker-info{min-width:0;flex:1}.picker-info strong{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.picker-info small{display:block;font-size:9px;color:#9ba49a;margin-top:3px}
-.picker-metrics{font-size:9px;color:#8a9b87;white-space:nowrap}
+.picker-metrics{font-size:11px;color:#8a9b87;white-space:nowrap}
 .section-tabs{display:flex;gap:5px;margin-bottom:12px;border-bottom:1px solid var(--line)}
 .section-tab{border:0;background:none;color:#909990;font-size:10px;font-weight:700;padding:8px 9px 10px;border-bottom:2px solid transparent}
 .section-tab.active{color:var(--green);border-bottom-color:var(--green)}
