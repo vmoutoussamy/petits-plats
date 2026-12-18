@@ -103,6 +103,7 @@ async function navigate(view) {
 }
 
 document.querySelectorAll(".nav-link").forEach(button => button.addEventListener("click", () => navigate(button.dataset.view).catch(error => showToast(error.message, true))));
+document.querySelector("#new-dish-shortcut").addEventListener("click", () => openDishDialog());
 
 function render() {
   document.querySelector("#score-bar").classList.toggle("hidden", state.view !== "planning");
@@ -144,7 +145,7 @@ function renderPlanning() {
     <span class="score-bar-item price" aria-label="Average price score: ${formatScore(scores.price)}"><span aria-hidden="true">€</span> ${formatScore(scores.price)}</span>
   `;
   root.innerHTML = `
-    <div class="page-heading"><div><h1>Plan your meals</h1></div><button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button></div>
+    <div class="page-heading"><div><h1>Plan your meals</h1></div></div>
     <section class="calendar-card">
       <div class="calendar-head"><span class="month-title">${fmtMonth.format(state.month)}</span><div class="month-actions"><button class="icon-button" id="prev-month" aria-label="Previous month">‹</button><button class="icon-button" id="next-month" aria-label="Next month">›</button><button class="today-button" id="today-month">Today</button></div></div>
       <div class="weekday-row">${["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map(day => `<span>${day}</span>`).join("")}</div>
@@ -165,7 +166,6 @@ function renderPlanning() {
     state.plan = {};
     renderPlanning();
   }));
-  document.querySelector("#new-dish-shortcut").addEventListener("click", () => openDishDialog());
   document.querySelector("#clear-selection")?.addEventListener("click", () => { state.selectedDays.clear(); state.generated = false; state.plan = {}; renderPlanning(); });
   document.querySelector("#generate-plan")?.addEventListener("click", () => {
     state.generated = true;
@@ -365,7 +365,7 @@ function renderLibrary() {
   state.page = Math.min(state.page, totalPages);
   const pageDishes = dishes.slice((state.page - 1) * 20, state.page * 20);
   root.innerHTML = `
-    <div class="page-heading"><div><h1>Dishes library</h1></div><button class="button button-primary" id="add-dish">＋ Add a dish <span>↗</span></button></div>
+    <div class="page-heading"><div><h1>Dishes library</h1></div></div>
     <div class="library-toolbar"><input class="search-input" id="library-search" placeholder="⌕  Search a dish…" value="${escapeHTML(state.libraryQuery || "")}"><select class="sort-select" id="dish-sort"><option value="added">Recently added</option><option value="healthy">Health score</option><option value="price">Price score</option><option value="history">Most planned</option></select></div>
     <div class="filter-wrap">${filterOptions.map(([label, key]) => `<button class="filter-chip ${state.filters.has(key) ? "active" : ""}" data-filter="${key}">${label}</button>`).join("")}</div>
     <div class="planner-toolbar"><div><h2>Your dishes <span style="color:#a0a99f;font-weight:500">(${dishes.length})</span></h2><p>Sorted by ${state.sortBy === "added" ? "recent addition" : state.sortBy === "healthy" ? "health score" : state.sortBy === "price" ? "price score" : "plan history"}.</p></div></div>
@@ -379,7 +379,6 @@ function renderLibrary() {
     if (state.filters.has(button.dataset.filter)) state.filters.delete(button.dataset.filter); else state.filters.add(button.dataset.filter);
     state.page = 1; renderLibrary();
   }));
-  document.querySelector("#add-dish").addEventListener("click", () => openDishDialog());
   document.querySelectorAll(".edit-dish").forEach(button => button.addEventListener("click", () => {
     const dish = state.dishes.find(item => item.id === Number(button.dataset.id));
     openDishDialog(dish);
