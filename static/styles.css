@@ -93,7 +93,7 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .meal-slot[data-slot]{position:relative;padding-right:52px;overflow-wrap:anywhere}
 .meal-slot.skipped-slot{background:#faf6f5;color:#976c67}
 .slot-actions{position:absolute;top:3px;right:3px;display:flex}
-.slot-action{width:22px;height:24px;padding:0;border:0;background:transparent;color:#bb4b44;font-size:19px;line-height:1}
+.slot-action{width:14px;height:14px;padding:0;border:0;background:transparent;color:#bb4b44;font-size:12px;line-height:1}
 .slot-action:hover,.slot-action:focus-visible{background:#fbe9e7;border-radius:4px}
 .selection-guide{font-size:11px;color:#9aa29a;background:#f6f7f3;border-radius:8px;padding:10px 12px;margin:0 0 12px}
 .dish-picker{display:grid;gap:7px;max-height:380px;overflow:auto;padding-right:2px}
