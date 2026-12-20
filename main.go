@@ -563,7 +563,8 @@ type planRequest struct {
 	Meals []struct {
 		Date   string `json:"date"`
 		Meal   string `json:"meal"`
-		DishID int64  `json:"dishId"`
+		DishID *int64 `json:"dishId"`
+		Empty  bool   `json:"empty"`
 	} `json:"meals"`
 }
 
@@ -603,7 +604,8 @@ func (s *server) savePlan(w http.ResponseWriter, r *http.Request) {
 	seen := make(map[string]bool)
 	for _, item := range request.Meals {
 		key := item.Date + "/" + item.Meal
-		if !selected[item.Date] || (item.Meal != "Lunch" && item.Meal != "Dinner") || seen[key] || item.DishID < 1 {
+		if !selected[item.Date] || (item.Meal != "Lunch" && item.Meal != "Dinner") || seen[key] ||
+			(item.Empty && item.DishID != nil) || (!item.Empty && (item.DishID == nil || *item.DishID < 1)) {
 			writeError(w, http.StatusBadRequest, "plan contains an invalid or duplicate meal")
 			return
 		}
@@ -634,8 +636,11 @@ func (s *server) savePlan(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	for _, item := range request.Meals {
+		if item.Empty {
+			continue
+		}
 		if _, err := tx.Exec(`INSERT INTO planned_meals (planned_date, meal_type, dish_id) VALUES (?, ?, ?)`,
-			item.Date, item.Meal, item.DishID); err != nil {
+			item.Date, item.Meal, *item.DishID); err != nil {
 			writeError(w, http.StatusBadRequest, "could not save plan: check that every dish exists")
 			return
 		}

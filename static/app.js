@@ -8,6 +8,7 @@ const state = {
   activeDate: null,
   activeMeal: "Lunch",
   plan: {},
+  suggestions: [],
   pickerTab: "suggested",
   pickerQuery: "",
   filters: new Set(),
@@ -174,6 +175,7 @@ function renderPlanning() {
   document.querySelector("#clear-selection")?.addEventListener("click", () => { state.selectedDays.clear(); state.generated = false; state.plan = {}; renderPlanning(); });
   document.querySelector("#generate-plan")?.addEventListener("click", () => {
     state.generated = true;
+    state.suggestions = makeSuggestions(selectedDates.length);
     state.activeDate = selectedDates[0];
     state.activeMeal = "Lunch";
     state.pickerTab = "suggested";
@@ -194,7 +196,15 @@ function renderUpcoming() {
 }
 
 function renderPlanBuilder(selectedDates, currentMeals) {
-  const suggestions = makeSuggestions(selectedDates.length);
+  const assigned = Object.values(state.plan).filter(Boolean);
+  const remaining = new Map();
+  for (const dish of assigned) remaining.set(dish.id, (remaining.get(dish.id) || 0) + 1);
+  const suggestions = state.suggestions.filter(dish => {
+    const count = remaining.get(dish.id) || 0;
+    if (!count) return true;
+    remaining.set(dish.id, count - 1);
+    return false;
+  });
   const recurrent = state.dishes.filter(dish => dish.dishRecurrence === "weekly");
   let available = state.dishes;
   if (state.pickerTab === "suggested") available = suggestions;
@@ -206,13 +216,14 @@ function renderPlanBuilder(selectedDates, currentMeals) {
       <div class="meal-list">${selectedDates.map(date => `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => {
         const key = `${date}/${type}`;
         const chosen = state.plan[key];
+        const empty = chosen === null;
         const active = state.activeDate === date && state.activeMeal === type;
-        return `<div class="meal-slot ${chosen ? "filled" : ""} ${active ? "active-slot" : ""}" data-slot="${escapeHTML(key)}" tabindex="0"><b>${type}</b>${chosen ? `<span class="inline-logo">${originEmoji(chosen.dishOrigin)}</span> ${escapeHTML(chosen.dishName)}` : "Choose a dish"}</div>`;
+        return `<div class="meal-slot ${chosen ? "filled" : ""} ${empty ? "skipped-slot" : ""} ${active ? "active-slot" : ""}" data-slot="${escapeHTML(key)}" tabindex="0"><div class="slot-actions">${chosen ? `<button type="button" class="slot-action" data-remove-slot="${escapeHTML(key)}" aria-label="Remove ${type} dish" title="Remove dish">×</button>` : ""}<button type="button" class="slot-action" data-empty-slot="${escapeHTML(key)}" aria-label="${empty ? "Restore" : "Set empty"} ${type} slot" aria-pressed="${empty}" title="${empty ? "Restore slot" : "Set slot empty"}">${empty ? "●" : "○"}</button></div><b>${type}</b>${chosen ? `<span class="inline-logo">${originEmoji(chosen.dishOrigin)}</span> ${escapeHTML(chosen.dishName)}` : empty ? "Empty" : "Choose a dish"}</div>`;
       }).join("")}</div>`).join("")}</div>
-      <div class="save-row"><button class="button button-primary" id="save-plan" ${currentMeals.every(item => state.plan[`${item.date}/${item.meal}`]) ? "" : "disabled"}>Save plan <span>↗</span></button></div>
+      <div class="save-row"><button class="button button-primary" id="save-plan" ${currentMeals.every(item => state.plan[`${item.date}/${item.meal}`] !== undefined) ? "" : "disabled"}>Save plan <span>↗</span></button></div>
     </section>
     <section class="panel"><div class="panel-title"><h3>Find your dishes</h3><small>${suggestions.length} suggestions</small></div>
-      <div class="selection-guide">First select a lunch or dinner slot. You can also drag a dish into a slot.</div>
+      <div class="selection-guide">Select a slot, then pick or drag a dish. Use ○ to leave a slot empty.</div>
       <div class="section-tabs"><button class="section-tab ${state.pickerTab === "suggested" ? "active" : ""}" data-tab="suggested">Suggested</button><button class="section-tab ${state.pickerTab === "recurrent" ? "active" : ""}" data-tab="recurrent">Recurrent</button><button class="section-tab ${state.pickerTab === "custom" ? "active" : ""}" data-tab="custom">Custom</button></div>
       ${state.pickerTab === "custom" ? `<input class="search-input picker-search" id="picker-search" placeholder="Search your dishes…" value="${escapeHTML(state.pickerQuery)}">` : ""}
       <div class="dish-picker" id="dish-picker">${cards}</div>
@@ -296,11 +307,23 @@ function bindPlanBuilder(selectedDates) {
       renderPlanning();
     };
     slot.addEventListener("click", activate);
-    slot.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") activate(); });
+    slot.addEventListener("keydown", event => { if (event.target === slot && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); activate(); } });
     slot.addEventListener("dragover", event => { event.preventDefault(); slot.classList.add("active-slot"); });
     slot.addEventListener("dragleave", () => slot.classList.remove("active-slot"));
     slot.addEventListener("drop", event => { event.preventDefault(); assignDish(Number(event.dataTransfer.getData("dishId")), slot.dataset.slot); });
   });
+  document.querySelectorAll("[data-remove-slot]").forEach(button => button.addEventListener("click", event => {
+    event.stopPropagation();
+    delete state.plan[button.dataset.removeSlot];
+    renderPlanning();
+  }));
+  document.querySelectorAll("[data-empty-slot]").forEach(button => button.addEventListener("click", event => {
+    event.stopPropagation();
+    const slot = button.dataset.emptySlot;
+    if (state.plan[slot] === null) delete state.plan[slot];
+    else state.plan[slot] = null;
+    renderPlanning();
+  }));
   document.querySelectorAll(".picker-card").forEach(card => {
     card.addEventListener("click", () => assignDish(Number(card.dataset.dishId), `${state.activeDate}/${state.activeMeal}`));
     card.addEventListener("dragstart", event => event.dataTransfer.setData("dishId", card.dataset.dishId));
@@ -330,7 +353,7 @@ async function savePlan() {
   const days = [...state.selectedDays];
   const meals = days.flatMap(date => ["Lunch", "Dinner"].map(meal => {
     const dish = state.plan[`${date}/${meal}`];
-    return { date, meal, dishId: dish?.id || 0 };
+    return { date, meal, dishId: dish?.id, empty: dish === null };
   }));
   try {
     await api("/api/plan", { method: "POST", body: JSON.stringify({ days, meals }) });

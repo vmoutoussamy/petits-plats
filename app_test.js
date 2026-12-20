@@ -5,22 +5,30 @@ const vm = require("node:vm");
 
 function loadApp() {
   const elements = new Map();
+  const groups = new Map();
+  const makeElement = () => ({
+    innerHTML: "", listeners: {},
+    addEventListener(type, listener) { this.listeners[type] = listener; },
+    classList: { toggle() {}, add() {}, remove() {} },
+  });
   const context = vm.createContext({
     document: {
       querySelector(selector) {
         if (!elements.has(selector)) {
-          elements.set(selector, { innerHTML: "", addEventListener() {}, classList: { toggle() {} } });
+          elements.set(selector, makeElement());
         }
         return elements.get(selector);
       },
-      querySelectorAll: () => [],
+      querySelectorAll: selector => groups.get(selector) || [],
     },
     fetch: () => new Promise(() => {}),
+    setTimeout() {},
+    clearTimeout() {},
   });
   vm.runInContext(readFileSync(`${__dirname}/static/app.js`, "utf8") + `
-    globalThis.app = { state, allTimeScores, makeSuggestions, renderPlanning, renderStatistics, today };
+    globalThis.app = { state, allTimeScores, makeSuggestions, renderPlanning, renderStatistics, assignDish, savePlan, today };
   `, context);
-  return { context, app: context.app, elements };
+  return { context, app: context.app, elements, groups, makeElement };
 }
 
 function history(today) {
@@ -124,4 +132,60 @@ test("leftover dishes are suggested twice and expose split-price planning", () =
   app.state.configuration = { homecookedPercent: 60, processedPercent: 25, takeoutPercent: 15 };
   const suggestions = app.makeSuggestions(1);
   assert.equal(suggestions.filter(dish => dish.id === 1).length, 2);
+});
+
+test("slot actions return suggestion occurrences and toggle intentional empty slots", () => {
+  const { app, elements, groups, makeElement } = loadApp();
+  const dish = { id: 1, dishName: "Lasagna", dishOrigin: "Homecooked", dishSeasonality: "all", dishHealthyScore: 8, dishPriceScore: 6, dishLeftovers: true };
+  const lunch = `${app.today}/Lunch`;
+  const dinner = `${app.today}/Dinner`;
+  app.state.dishes = [dish];
+  app.state.suggestions = [dish, dish];
+  app.state.selectedDays.add(app.today);
+  app.state.generated = true;
+  const remove = Object.assign(makeElement(), { dataset: { removeSlot: lunch } });
+  const empty = Object.assign(makeElement(), { dataset: { emptySlot: dinner } });
+  groups.set("[data-remove-slot]", [remove]);
+  groups.set("[data-empty-slot]", [empty]);
+  const click = button => button.listeners.click({ stopPropagation() {} });
+  const html = () => elements.get("#view-root").innerHTML;
+
+  app.assignDish(1, lunch);
+  assert.match(html(), /1 suggestions/);
+  assert.match(html(), /aria-label="Remove Lunch dish"/);
+  click(empty);
+  assert.equal(app.state.plan[dinner], null);
+  assert.match(html(), /aria-label="Restore Dinner slot"/);
+  assert.match(html(), /id="save-plan" >Save/);
+  click(remove);
+  assert.equal(app.state.plan[lunch], undefined);
+  assert.match(html(), /2 suggestions/);
+  assert.match(html(), /id="save-plan" disabled/);
+  click(empty);
+  assert.equal(app.state.plan[dinner], undefined);
+  app.assignDish(1, dinner);
+  click(empty);
+  assert.equal(app.state.plan[dinner], null);
+  assert.match(html(), /2 suggestions/);
+});
+
+test("saving a plan sends empty slots without a dish and keeps unfinished slots distinct", async () => {
+  const { context, app } = loadApp();
+  const dish = { id: 1, dishName: "Soup" };
+  app.state.selectedDays.add(app.today);
+  app.state.plan[`${app.today}/Lunch`] = dish;
+  app.state.plan[`${app.today}/Dinner`] = null;
+  let payload;
+  context.fetch = async (path, options) => {
+    if (path === "/api/plan") {
+      payload = JSON.parse(options.body);
+      return { ok: true, json: async () => ({ status: "saved" }) };
+    }
+    return { ok: true, json: async () => path === "/api/config" ? {} : [] };
+  };
+  await app.savePlan();
+  assert.deepEqual(payload.meals, [
+    { date: app.today, meal: "Lunch", dishId: 1, empty: false },
+    { date: app.today, meal: "Dinner", empty: true },
+  ]);
 });
