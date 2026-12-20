@@ -66,8 +66,8 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .day-cell.muted{color:#bbc1ba}.day-cell.today .day-number{background:var(--green);color:white;border-radius:50%;width:21px;height:21px;display:grid;place-items:center;margin-top:-5px;margin-left:-2px}
 .day-cell.selectable{cursor:pointer}.day-cell.selectable:after{content:"";position:absolute;top:8px;right:8px;width:5px;height:5px;border-radius:50%;background:#a7c496}
 .day-cell.selected{border-color:#5f8a63;background:#f1f6ed}
-.day-cell.planned{background:#f5f7f1}.meal-chip{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;margin-top:4px;font-size:8px;line-height:1.3;color:#4f7455;background:#eaf1e5;border-radius:4px;padding:3px 4px}
-.meal-chip.dinner{color:#93704d;background:#f7f0e5}
+.day-cell.planned{background:#f5f7f1}.meal-chip{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;margin-top:4px;font-size:8px;line-height:1.3;border-radius:4px;padding:3px 4px}
+.meal-chip.lunch{color:#80631f;background:#fff2b8}.meal-chip.dinner{color:#76509b;background:#eee3fa}
 .day-cell.empty{pointer-events:none}
 .calendar-legend{display:flex;align-items:center;gap:16px;margin-top:13px;color:#9aa29a;font-size:10px}.legend-dot{width:7px;height:7px;background:#a7c496;border-radius:50%;display:inline-block;margin-right:5px}
 .score-bar{display:flex;align-items:center;justify-content:center;gap:32px}
