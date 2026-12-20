@@ -18,7 +18,9 @@ listen address. The default listen address is `127.0.0.1:8080`; no external serv
 ## Use
 
 - **Meal planner:** browse months, select unplanned dates up to 14 days ahead, generate suggestions,
-  then assign a dish to lunch and dinner by tapping or dragging it into a meal slot. A sticky bar
+  then assign a dish to lunch and dinner by tapping or dragging it into a meal slot. Remove a dish
+  with ×, or use the red circle to leave a slot empty; click it again to restore the slot. Empty
+  slots are not saved as meals and do not affect scores. A sticky bar
   sits flush with the top and sides of the main content area and shows all-time average health and
   price scores for saved meals, including future plans. Each planned dish counts equally, including
   repeat occurrences; unsaved selections are excluded. Scores are rounded to one decimal place, or

@@ -217,6 +217,71 @@ func TestStatsReturnsAverageScoresPerPlannedMeal(t *testing.T) {
 	}
 }
 
+func TestSavePlanWithEmptySlots(t *testing.T) {
+	tests := []struct {
+		name       string
+		lunch      string
+		dinner     string
+		wantStatus int
+		wantMeals  int
+	}{
+		{"one empty slot", `"dishId":1`, `"empty":true`, 201, 1},
+		{"both empty", `"empty":true`, `"empty":true`, 201, 0},
+		{"unfinished slot", `"dishId":1`, `"empty":false`, 400, 0},
+		{"empty with dish", `"dishId":1,"empty":true`, `"empty":true`, 400, 0},
+		{"invalid dish rolls back", `"dishId":99999`, `"empty":true`, 400, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "plan.db")+"?_foreign_keys=on")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			if err := initialize(db); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.Exec(`DELETE FROM planned_meals; DELETE FROM dishes;
+				INSERT INTO dishes (id, dish_name, dish_origin, dish_healthy_score, dish_price_score, dish_seasonality, dish_added_time)
+				VALUES (1, 'Soup', 'Homecooked', 8, 4, 'all', '2020-01-01')`); err != nil {
+				t.Fatal(err)
+			}
+			date := time.Now().Format("2006-01-02")
+			body := `{"days":["` + date + `"],"meals":[{"date":"` + date + `","meal":"Lunch",` + tt.lunch +
+				`},{"date":"` + date + `","meal":"Dinner",` + tt.dinner + `}]}`
+			app := &server{db: db}
+			recorder := httptest.NewRecorder()
+			app.savePlan(recorder, httptest.NewRequest("POST", "/api/plan", strings.NewReader(body)))
+			if recorder.Code != tt.wantStatus {
+				t.Fatalf("save plan returned %d, want %d: %s", recorder.Code, tt.wantStatus, recorder.Body.String())
+			}
+			var count int
+			if err := db.QueryRow(`SELECT COUNT(*) FROM planned_meals`).Scan(&count); err != nil {
+				t.Fatal(err)
+			}
+			if count != tt.wantMeals {
+				t.Fatalf("saved %d meals, want %d", count, tt.wantMeals)
+			}
+			statsResponse := httptest.NewRecorder()
+			app.stats(statsResponse, httptest.NewRequest("GET", "/api/stats", nil))
+			var got statistics
+			if err := json.Unmarshal(statsResponse.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			week := got.Periods["week"]
+			if week.Meals != tt.wantMeals {
+				t.Fatalf("stats count = %d, want %d", week.Meals, tt.wantMeals)
+			}
+			if tt.wantMeals == 0 && (week.Healthy != nil || week.Price != nil) {
+				t.Fatalf("empty plan has scores: %+v", week)
+			}
+			if tt.wantMeals == 1 && (week.Healthy == nil || *week.Healthy != 8 || week.Price == nil || *week.Price != 4) {
+				t.Fatalf("one-meal scores = %+v, want health 8 and price 4", week)
+			}
+		})
+	}
+}
+
 func TestConfigurationDefaultsPersistAndValidate(t *testing.T) {
 	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "config.db")+"?_foreign_keys=on")
 	if err != nil {
