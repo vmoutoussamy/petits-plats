@@ -125,13 +125,13 @@ function renderPlanning() {
   for (let day = 1; day <= daysInMonth; day++) {
     const date = new Date(year, month, day);
     const key = dateKey(date);
-    const daily = state.meals.filter(meal => meal.date === key);
+    const daily = ["Lunch", "Dinner"].flatMap(type => state.meals.filter(meal => meal.date === key && meal.meal === type));
     const minKey = today;
     const max = new Date();
     max.setDate(max.getDate() + 14);
     const selectable = key >= minKey && key <= dateKey(max) && daily.length === 0;
     const classes = ["day-cell", key === today ? "today" : "", daily.length ? "planned" : "", selectable ? "selectable" : "", state.selectedDays.has(key) ? "selected" : "", key < today ? "muted" : ""].filter(Boolean).join(" ");
-    const chips = daily.slice(0, 2).map(meal => `<span class="meal-chip ${meal.meal === "Dinner" ? "dinner" : ""}">${meal.meal === "Lunch" ? "L" : "D"} · ${escapeHTML(meal.dishName)}</span>`).join("");
+    const chips = daily.map(meal => `<span class="meal-chip ${meal.meal === "Lunch" ? "lunch" : "dinner"}">${meal.meal === "Lunch" ? "L" : "D"} · ${escapeHTML(meal.dishName)}</span>`).join("");
     cells.push(`<button class="${classes}" data-date="${key}" ${selectable ? "" : "disabled"} aria-label="${escapeHTML(fmtDay.format(date))}${daily.length ? ", planned" : ""}">
       <span class="day-number">${day}</span>${chips}</button>`);
   }

@@ -60,6 +60,22 @@ test("no historical meals produce absent scores, not zero", () => {
   app.renderPlanning();
 });
 
+test("calendar displays Lunch above Dinner with distinct meal colors", () => {
+  const { app, elements } = loadApp();
+  app.state.meals = [
+    { date: app.today, meal: "Dinner", dishName: "Roast vegetables" },
+    { date: app.today, meal: "Lunch", dishName: "Tomato soup" },
+  ];
+
+  app.renderPlanning();
+  const calendar = elements.get("#view-root").innerHTML;
+  const lunchIndex = calendar.indexOf('class="meal-chip lunch">L · Tomato soup');
+  const dinnerIndex = calendar.indexOf('class="meal-chip dinner">D · Roast vegetables');
+  assert.notEqual(lunchIndex, -1);
+  assert.notEqual(dinnerIndex, -1);
+  assert.ok(lunchIndex < dinnerIndex);
+});
+
 test("favorite suggestions include only all-season and current-season favorites", () => {
   const { app } = loadApp();
   const season = ["winter", "spring", "summer", "autumn"][Math.floor(((new Date().getMonth() + 1) % 12) / 3)];
