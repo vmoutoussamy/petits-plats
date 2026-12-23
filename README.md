@@ -9,11 +9,15 @@ helps you fill a weekly plan, tracks meal history, and summarizes health and pri
 go run .
 ```
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The app creates `petits-plats.db` in the
-current directory and imports the bundled dish data the first time it starts.
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on the host, or use the host's network address
+to connect from another device. The app creates `petits-plats.db` in the current directory and
+imports the bundled dish data the first time it starts.
 
-Set `PETITS_PLATS_DB` to choose another SQLite file and `PETITS_PLATS_ADDR` to change the local
-listen address. The default listen address is `127.0.0.1:8080`; no external service is required.
+The web server listens on all network interfaces at `0.0.0.0:8080` by default. Set
+`PETITS_PLATS_ADDR` to change the listen address. `PETITS_PLATS_DB` chooses another SQLite file;
+SQLite runs in-process and the database file remains local to the host, not exposed as a separate
+network database service. Network clients can still access the app and its data through the web
+interface.
 
 ## Use
 
