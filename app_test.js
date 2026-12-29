@@ -26,7 +26,7 @@ function loadApp() {
     clearTimeout() {},
   });
   vm.runInContext(readFileSync(`${__dirname}/static/app.js`, "utf8") + `
-    globalThis.app = { state, allTimeScores, makeSuggestions, renderPlanning, renderStatistics, assignDish, savePlan, today };
+    globalThis.app = { state, allTimeScores, makeSuggestions, renderPlanning, renderStatistics, assignDish, editUpcomingSlot, savePlan, today };
   `, context);
   return { context, app: context.app, elements, groups, makeElement };
 }
@@ -128,6 +128,24 @@ test("coming-up panel stays visible beside the meal planner and generated plan b
   assert.match(elements.get("#view-root").innerHTML, /class="planning-grid"[\s\S]*class="upcoming-sidebar"[\s\S]*Tomato soup/);
 });
 
+test("coming-up meals open an editable day with its current dishes preselected", () => {
+  const { app, elements, groups, makeElement } = loadApp();
+  const dish = { id: 1, dishName: "Tomato soup", dishOrigin: "Homecooked", dishSeasonality: "all", dishHealthyScore: 8, dishPriceScore: 4 };
+  app.state.dishes = [dish];
+  app.state.meals = [{ date: app.today, meal: "Lunch", dishId: 1, dishName: dish.dishName, dishOrigin: dish.dishOrigin }];
+  const editButton = Object.assign(makeElement(), { dataset: { editUpcoming: `${app.today}/Lunch` } });
+  groups.set("[data-edit-upcoming]", [editButton]);
+
+  app.renderPlanning();
+  assert.match(elements.get("#view-root").innerHTML, /data-edit-upcoming=/);
+  editButton.listeners.click();
+
+  assert.equal(app.state.replacePlannedDays, true);
+  assert.equal(app.state.plan[`${app.today}/Lunch`].id, 1);
+  assert.equal(app.state.plan[`${app.today}/Dinner`], null);
+  assert.match(elements.get("#view-root").innerHTML, /Your meal slots/);
+});
+
 test("leftover dishes are suggested twice and expose split-price planning", () => {
   const { app } = loadApp();
   app.state.dishes = [{
@@ -189,6 +207,7 @@ test("saving a plan sends empty slots without a dish and keeps unfinished slots 
   const { context, app } = loadApp();
   const dish = { id: 1, dishName: "Soup" };
   app.state.selectedDays.add(app.today);
+  app.state.replacePlannedDays = true;
   app.state.plan[`${app.today}/Lunch`] = dish;
   app.state.plan[`${app.today}/Dinner`] = null;
   let payload;
@@ -200,6 +219,7 @@ test("saving a plan sends empty slots without a dish and keeps unfinished slots 
     return { ok: true, json: async () => path === "/api/config" ? {} : [] };
   };
   await app.savePlan();
+  assert.equal(payload.replaceExisting, true);
   assert.deepEqual(payload.meals, [
     { date: app.today, meal: "Lunch", dishId: 1, empty: false },
     { date: app.today, meal: "Dinner", empty: true },
