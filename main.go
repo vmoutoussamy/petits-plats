@@ -559,8 +559,9 @@ func (s *server) meals(w http.ResponseWriter, r *http.Request) {
 }
 
 type planRequest struct {
-	Days  []string `json:"days"`
-	Meals []struct {
+	Days            []string `json:"days"`
+	ReplaceExisting bool     `json:"replaceExisting"`
+	Meals           []struct {
 		Date   string `json:"date"`
 		Meal   string `json:"meal"`
 		DishID *int64 `json:"dishId"`
@@ -587,7 +588,7 @@ func (s *server) savePlan(w http.ResponseWriter, r *http.Request) {
 	selected := make(map[string]bool, len(request.Days))
 	for _, date := range request.Days {
 		parsed, err := time.ParseInLocation("2006-01-02", date, time.Local)
-		if err != nil || parsed.Before(today) || parsed.After(lastAllowed) {
+		if err != nil || parsed.Before(today) || (!request.ReplaceExisting && parsed.After(lastAllowed)) {
 			writeError(w, http.StatusBadRequest, "planning dates must be today through 14 days from today")
 			return
 		}
@@ -630,9 +631,19 @@ func (s *server) savePlan(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "check planned dates")
 			return
 		}
-		if count > 0 {
+		if request.ReplaceExisting && count == 0 {
+			writeError(w, http.StatusConflict, "one of these dates no longer has planned meals")
+			return
+		}
+		if !request.ReplaceExisting && count > 0 {
 			writeError(w, http.StatusConflict, "one of these dates already has planned meals")
 			return
+		}
+		if request.ReplaceExisting {
+			if _, err := tx.Exec(`DELETE FROM planned_meals WHERE planned_date=?`, date); err != nil {
+				writeError(w, http.StatusInternalServerError, "replace planned meals")
+				return
+			}
 		}
 	}
 	for _, item := range request.Meals {
