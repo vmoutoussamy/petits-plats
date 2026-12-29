@@ -5,6 +5,7 @@ const state = {
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   selectedDays: new Set(),
   generated: false,
+  replacePlannedDays: false,
   activeDate: null,
   activeMeal: "Lunch",
   plan: {},
@@ -168,11 +169,11 @@ function renderPlanning() {
   document.querySelectorAll(".day-cell.selectable").forEach(button => button.addEventListener("click", () => {
     const key = button.dataset.date;
     if (state.selectedDays.has(key)) state.selectedDays.delete(key); else state.selectedDays.add(key);
-    state.generated = false;
+    state.generated = false; state.replacePlannedDays = false;
     state.plan = {};
     renderPlanning();
   }));
-  document.querySelector("#clear-selection")?.addEventListener("click", () => { state.selectedDays.clear(); state.generated = false; state.plan = {}; renderPlanning(); });
+  document.querySelector("#clear-selection")?.addEventListener("click", () => { state.selectedDays.clear(); state.generated = false; state.replacePlannedDays = false; state.plan = {}; renderPlanning(); });
   document.querySelector("#generate-plan")?.addEventListener("click", () => {
     state.generated = true;
     state.suggestions = makeSuggestions(selectedDates.length);
@@ -181,6 +182,7 @@ function renderPlanning() {
     state.pickerTab = "suggested";
     renderPlanning();
   });
+  document.querySelectorAll("[data-edit-upcoming]").forEach(button => button.addEventListener("click", () => editUpcomingSlot(button.dataset.editUpcoming)));
   if (state.generated) bindPlanBuilder(selectedDates);
 }
 
@@ -191,8 +193,31 @@ function renderUpcoming() {
   }
   const grouped = Object.groupBy ? Object.groupBy(future, meal => meal.date) : future.reduce((groups, meal) => ((groups[meal.date] ||= []).push(meal), groups), {});
   return `<section class="panel"><div class="panel-title"><h3>Coming up next</h3><small>${future.length} planned meals</small></div><div class="meal-list">${Object.entries(grouped).map(([date, meals]) =>
-    `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => { const meal = meals.find(item => item.meal === type); return `<div class="meal-slot ${meal ? "filled" : ""}"><b>${type}</b>${meal ? `<span class="inline-logo">${originEmoji(meal.dishOrigin)}</span> ${escapeHTML(meal.dishName)}` : "Not planned"}</div>`; }).join("")}</div>`
+    `<div class="meal-row"><span class="meal-date">${escapeHTML(fmtDay.format(parseDate(date)))}</span>${["Lunch", "Dinner"].map(type => { const meal = meals.find(item => item.meal === type); return `<div class="meal-slot ${meal ? "filled" : ""}"><b>${type}</b>${meal ? `<span class="inline-logo">${originEmoji(meal.dishOrigin)}</span> ${escapeHTML(meal.dishName)}` : "Not planned"}<button type="button" class="upcoming-edit" data-edit-upcoming="${escapeHTML(`${date}/${type}`)}" aria-label="Edit ${type} on ${escapeHTML(fmtDay.format(parseDate(date)))}">Edit</button></div>`; }).join("")}</div>`
   ).join("")}</div></section>`;
+}
+
+function editUpcomingSlot(slot) {
+  if (state.selectedDays.size) {
+    showToast("Save or clear your current plan before editing a meal.", true);
+    return;
+  }
+  const [date, meal] = slot.split("/");
+  if (!date || !["Lunch", "Dinner"].includes(meal)) return;
+  state.selectedDays = new Set([date]);
+  state.plan = {};
+  for (const type of ["Lunch", "Dinner"]) {
+    const planned = state.meals.find(item => item.date === date && item.meal === type);
+    state.plan[`${date}/${type}`] = planned ? state.dishes.find(dish => dish.id === planned.dishId) : null;
+  }
+  state.replacePlannedDays = true;
+  state.generated = true;
+  state.suggestions = makeSuggestions(1);
+  state.activeDate = date;
+  state.activeMeal = meal;
+  state.pickerTab = "suggested";
+  state.month = new Date(parseDate(date).getFullYear(), parseDate(date).getMonth(), 1);
+  renderPlanning();
 }
 
 function renderPlanBuilder(selectedDates, currentMeals) {
@@ -356,9 +381,9 @@ async function savePlan() {
     return { date, meal, dishId: dish?.id, empty: dish === null };
   }));
   try {
-    await api("/api/plan", { method: "POST", body: JSON.stringify({ days, meals }) });
+    await api("/api/plan", { method: "POST", body: JSON.stringify({ days, meals, replaceExisting: state.replacePlannedDays }) });
     await refreshData();
-    state.selectedDays.clear(); state.generated = false; state.plan = {};
+    state.selectedDays.clear(); state.generated = false; state.replacePlannedDays = false; state.plan = {};
     showToast("Your meal plan is saved.");
     renderPlanning();
   } catch (error) {

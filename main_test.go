@@ -282,6 +282,46 @@ func TestSavePlanWithEmptySlots(t *testing.T) {
 	}
 }
 
+func TestReplacePlannedDayCanChangeDishOrLeaveSlotEmpty(t *testing.T) {
+	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "replace-plan.db")+"?_foreign_keys=on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := initialize(db); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`DELETE FROM planned_meals; DELETE FROM dishes;
+		INSERT INTO dishes (id, dish_name, dish_origin, dish_healthy_score, dish_price_score, dish_seasonality, dish_added_time)
+		VALUES (1, 'Soup', 'Homecooked', 8, 4, 'all', '2020-01-01'),
+		       (2, 'Salad', 'Homecooked', 7, 3, 'all', '2020-01-01')`); err != nil {
+		t.Fatal(err)
+	}
+	date := time.Now().AddDate(0, 0, 21).Format("2006-01-02")
+	if _, err := db.Exec(`INSERT INTO planned_meals (planned_date, meal_type, dish_id)
+		VALUES (?, 'Lunch', 1), (?, 'Dinner', 1)`, date, date); err != nil {
+		t.Fatal(err)
+	}
+
+	body := `{"replaceExisting":true,"days":["` + date + `"],"meals":[` +
+		`{"date":"` + date + `","meal":"Lunch","dishId":2,"empty":false},` +
+		`{"date":"` + date + `","meal":"Dinner","empty":true}]}`
+	app := &server{db: db}
+	recorder := httptest.NewRecorder()
+	app.savePlan(recorder, httptest.NewRequest("POST", "/api/plan", strings.NewReader(body)))
+	if recorder.Code != 201 {
+		t.Fatalf("replace plan returned %d: %s", recorder.Code, recorder.Body.String())
+	}
+	var count int
+	var dishID int64
+	if err := db.QueryRow(`SELECT COUNT(*), COALESCE(MAX(dish_id), 0) FROM planned_meals WHERE planned_date=?`, date).Scan(&count, &dishID); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 || dishID != 2 {
+		t.Fatalf("replaced day has %d meals with dish %d, want one meal with dish 2", count, dishID)
+	}
+}
+
 func TestConfigurationDefaultsPersistAndValidate(t *testing.T) {
 	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "config.db")+"?_foreign_keys=on")
 	if err != nil {

@@ -155,3 +155,6 @@ h1{font-size:29px;letter-spacing:-1.1px;margin:0;color:#25382b}
 .log-list li{padding:9px 10px;border-radius:7px;background:#f6f7f3;color:#69756a;overflow-wrap:anywhere}
 .log-list code{font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 @media(max-width:600px){.configuration-grid{grid-template-columns:1fr}}
+.upcoming-sidebar .meal-slot{position:relative;padding-right:43px}
+.upcoming-edit{position:absolute;top:7px;right:5px;border:0;border-radius:5px;background:#edf3e9;color:var(--green);padding:4px 6px;font-size:9px;font-weight:700}
+.upcoming-edit:hover{background:#dfeada}
