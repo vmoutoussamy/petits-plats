@@ -442,14 +442,13 @@ function renderLibrary() {
 
 function dishCard(dish) {
   const tags = [
-    { label: dish.dishSeasonality === "all" ? "All year" : dish.dishSeasonality, logo: seasonEmoji(dish.dishSeasonality) },
+    { label: dish.dishSeasonality === "all" ? "All year" : `${dish.dishSeasonality[0].toUpperCase()}${dish.dishSeasonality.slice(1)}`, logo: seasonEmoji(dish.dishSeasonality) },
     dish.dishVege ? { label: "Vegetarian", logo: "🥬" } : null,
-    dish.dishLeftovers ? { label: "Leftovers" } : null,
-    dish.dishRecurrence ? { label: dish.dishRecurrence } : null,
-    dish.dishFavorite ? { label: "★ Favorite" } : null,
+    dish.dishLeftovers ? { label: "Leftovers", logo: "♻️" } : null,
+    dish.dishRecurrence ? { label: dish.dishRecurrence, logo: `⏰ ${({ weekly: "W", "bi-weekly": "2W", monthly: "M" })[dish.dishRecurrence]}` } : null,
+    dish.dishFavorite ? { label: "Favorite", logo: "★" } : null,
   ].filter(Boolean);
-  return `<article class="dish-card"><div class="dish-card-head"><span class="dish-emoji">${originEmoji(dish.dishOrigin)}</span><div class="dish-card-title"><h3>${escapeHTML(dish.dishName)}</h3><p>${escapeHTML(dish.dishDescription || dish.dishOrigin)}</p></div><button class="edit-dish" data-id="${dish.id}" aria-label="Edit ${escapeHTML(dish.dishName)}">···</button></div>
-    <div class="dish-tags">${tags.map(({ label, logo }) => `<span class="tag">${logo ? `<span class="inline-logo">${logo}</span> ` : ""}${escapeHTML(label)}</span>`).join("")}</div>
+  return `<article class="dish-card"><div class="dish-card-head"><span class="dish-emoji">${originEmoji(dish.dishOrigin)}</span><div class="dish-card-title"><h3>${escapeHTML(dish.dishName)}</h3><div class="dish-tags">${tags.map(({ label, logo }) => `<span class="tag${["weekly", "bi-weekly", "monthly"].includes(label) ? " tag-recurrence" : ""}" role="img" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${logo}</span>`).join("")}</div><p>${escapeHTML(dish.dishDescription || "")}</p></div><button class="edit-dish" data-id="${dish.id}" aria-label="Edit ${escapeHTML(dish.dishName)}">···</button></div>
     <div class="dish-card-foot"><span><span class="inline-logo">🥦</span> <b>${dish.dishHealthyScore}</b> &nbsp; · &nbsp; <span class="inline-logo">€</span> <b>${dish.dishPriceScore}</b></span><span>${dish.historyEntries} planned</span></div></article>`;
 }
 
