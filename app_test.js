@@ -26,7 +26,7 @@ function loadApp() {
     clearTimeout() {},
   });
   vm.runInContext(readFileSync(`${__dirname}/static/app.js`, "utf8") + `
-    globalThis.app = { state, allTimeScores, makeSuggestions, renderPlanning, renderStatistics, assignDish, editUpcomingSlot, savePlan, today };
+    globalThis.app = { state, allTimeScores, makeSuggestions, renderPlanning, renderStatistics, assignDish, editUpcomingSlot, savePlan, dishCard, today };
   `, context);
   return { context, app: context.app, elements, groups, makeElement };
 }
@@ -48,6 +48,34 @@ test("all-time averages count every saved occurrence equally, including future m
   assert.equal(scores.healthy, 6);
   assert.equal(scores.price, 4.5);
   assert.equal(scores.meals, 4);
+});
+
+test("dish cards place logo-only tags under the name and omit the dish type from the title", () => {
+  const { app } = loadApp();
+  const html = app.dishCard({
+    id: 1,
+    dishName: "Garden pasta",
+    dishDescription: "Pasta with seasonal vegetables",
+    dishOrigin: "Homecooked",
+    dishHealthyScore: 8,
+    dishPriceScore: 4,
+    dishSeasonality: "summer",
+    dishVege: true,
+    dishLeftovers: true,
+    dishRecurrence: "bi-weekly",
+    dishFavorite: true,
+    historyEntries: 2,
+  });
+
+  assert.match(html, /<h3>Garden pasta<\/h3><div class="dish-tags">[\s\S]*?<\/div><p>Pasta with seasonal vegetables<\/p>/);
+  assert.doesNotMatch(html, /<p>Homecooked<\/p>/);
+  assert.match(html, /aria-label="Summer" title="Summer">☀️/);
+  assert.match(html, /aria-label="Vegetarian" title="Vegetarian">🥬/);
+  assert.match(html, /aria-label="Leftovers" title="Leftovers">♻️/);
+  assert.match(html, /class="tag tag-recurrence" role="img" aria-label="bi-weekly" title="bi-weekly">⏰ 2W/);
+  assert.match(html, /aria-label="Favorite" title="Favorite">★/);
+  const tagContents = [...html.matchAll(/<span class="tag(?: tag-recurrence)?"[^>]*>(.*?)<\/span>/g)].map(([, content]) => content);
+  assert.deepEqual(tagContents, ["☀️", "🥬", "♻️", "⏰ 2W", "★"]);
 });
 
 test("no historical meals produce absent scores, not zero", () => {
