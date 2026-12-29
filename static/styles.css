@@ -35,7 +35,7 @@ button{cursor:pointer}
 .upcoming-sidebar .panel-title{align-items:flex-start;gap:6px;flex-wrap:wrap}
 .upcoming-sidebar .meal-row{grid-template-columns:1fr;gap:5px;border-bottom:1px solid var(--line);padding-bottom:9px}
 .upcoming-sidebar .meal-date{padding:2px 0;font-weight:700}
-.upcoming-sidebar .meal-slot{min-height:0;padding:7px;font-size:12px}
+.upcoming-sidebar .meal-slot strong{min-height:0;padding:7px;font-size:12px}
 .page-heading{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px;gap:18px}
 .eyebrow{margin:0 0 9px;color:#9da79b}
 h1,h2,h3,p{margin-top:0}
