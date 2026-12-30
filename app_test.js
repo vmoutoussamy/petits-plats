@@ -3,6 +3,60 @@ const { readFileSync } = require("node:fs");
 const { test } = require("node:test");
 const vm = require("node:vm");
 
+function loadTheme({ saved = null, dark = false, storageFails = false } = {}) {
+  const listeners = {};
+  const attributes = {};
+  const icon = {};
+  const button = {
+    setAttribute(name, value) { attributes[name] = value; },
+    querySelector() { return icon; },
+    addEventListener(type, callback) { listeners[type] = callback; },
+  };
+  const meta = { setAttribute(name, value) { this[name] = value; } };
+  const media = { matches: dark, addEventListener(type, callback) { listeners.system = callback; } };
+  const storage = {
+    value: saved,
+    getItem() { if (storageFails) throw new Error("unavailable"); return this.value; },
+    setItem(key, value) { if (storageFails) throw new Error("unavailable"); this.value = value; },
+  };
+  const document = {
+    documentElement: { dataset: {} },
+    querySelector(selector) { return selector === "#theme-toggle" ? button : meta; },
+    addEventListener(type, callback) { listeners[type] = callback; },
+  };
+  vm.runInNewContext(readFileSync(`${__dirname}/static/theme.js`, "utf8"), {
+    document, localStorage: storage, window: { matchMedia: () => media }, console: { warn() {} },
+  });
+  listeners.DOMContentLoaded();
+  return { document, listeners, attributes, icon, meta, media, storage };
+}
+
+test("theme follows the system until toggled, then saves and restores the choice", () => {
+  const theme = loadTheme({ dark: true });
+  assert.equal(theme.document.documentElement.dataset.theme, "dark");
+  assert.equal(theme.attributes["aria-label"], "Switch to light theme");
+  assert.equal(theme.meta.content, "#1b241e");
+  theme.listeners.click();
+  assert.equal(theme.storage.value, "light");
+  assert.equal(theme.icon.textContent, "☾");
+  theme.media.matches = false;
+  theme.listeners.system();
+  theme.media.matches = true;
+  theme.listeners.system();
+  assert.equal(theme.document.documentElement.dataset.theme, "light");
+  assert.equal(loadTheme({ saved: theme.storage.value, dark: true }).document.documentElement.dataset.theme, "light");
+});
+
+test("theme follows system changes and remains usable without storage", () => {
+  const theme = loadTheme({ storageFails: true });
+  theme.media.matches = true;
+  theme.listeners.system();
+  assert.equal(theme.document.documentElement.dataset.theme, "dark");
+  theme.listeners.click();
+  assert.equal(theme.document.documentElement.dataset.theme, "light");
+  assert.equal(theme.attributes["aria-label"], "Switch to dark theme");
+});
+
 function loadApp() {
   const elements = new Map();
   const groups = new Map();

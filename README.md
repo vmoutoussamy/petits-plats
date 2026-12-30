@@ -21,6 +21,8 @@ interface.
 
 ## Use
 
+- **Theme:** use the top-right toggle to switch between light and dark. The choice is saved in
+  your browser; until you choose, the app follows your system preference.
 - **Meal planner:** browse months, select unplanned dates up to 14 days ahead, generate suggestions,
   then assign a dish to lunch and dinner by tapping or dragging it into a meal slot. Remove a dish
   with ×, or use the red circle to leave a slot empty; click it again to restore the slot. Use
