@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f7f2">
     <title>petits-plats</title>
+    <script src="/static/theme.js"></script>
     <link rel="stylesheet" href="/static/styles.css">
   </head>
   <body>
@@ -12,7 +13,10 @@
       <header class="top-bar">
         <a class="brand" href="#" aria-label="petits-plats home"><span class="brand-icon">🥗</span><span class="brand-name">petits-plats</span></a>
         <aside id="score-bar" class="score-bar hidden" aria-label="All-time average scores"></aside>
-        <button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button>
+        <div class="top-actions">
+          <button class="button button-soft" id="new-dish-shortcut">＋ Add a dish</button>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span aria-hidden="true">☾</span></button>
+        </div>
       </header>
       <aside class="sidebar">
         <p class="side-label">MENU</p>
